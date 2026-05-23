@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard • Crop Disease Detection</title>
+<link rel="stylesheet" href="/static/css/app.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script></head>
+<body>
+<aside class="sidebar"><h2>🌾 CDD</h2>
+  <nav><a href="#" class="active">Dashboard</a><a href="#history">History</a></nav>
+  <button onclick="fetch('/api/logout',{method:'POST',credentials:'include'}).then(()=>location.href='/login')">Logout</button>
+</aside>
+<main>
+  <header><h1>Welcome, {{ user['email'] }}</h1></header>
+  <section class="glass" id="upload">
+    <h2>Upload crop / satellite image</h2>
+    <div id="drop" class="drop">Drag & drop or click to select</div>
+    <input id="file" type="file" accept="image/*" hidden/>
+    <img id="preview" alt=""/>
+    <button id="go" disabled>Analyze</button>
+  </section>
+  <section class="glass" id="result" hidden>
+    <h2 id="rTitle">Result</h2>
+    <div class="grid">
+      <div><strong>Disease:</strong> <span id="rD"></span></div>
+      <div><strong>Confidence:</strong> <span id="rC"></span>%</div>
+      <div><strong>Status:</strong> <span id="rS"></span></div>
+      <div><strong>NDVI mean:</strong> <span id="rN"></span></div>
+    </div>
+    <p><strong>Treatment:</strong> <span id="rT"></span></p>
+    <p><strong>Fertilizer:</strong> <span id="rF"></span></p>
+    <a id="rPdf" class="btn">Download PDF report</a>
+    <canvas id="chart" height="100"></canvas>
+  </section>
+  <section class="glass" id="history"><h2>History</h2><div id="hist"></div></section>
+</main>
+<div id="loading" hidden><div class="spinner"></div><p>Analyzing…</p></div>
+<script src="/static/js/app.js"></script></body></html>

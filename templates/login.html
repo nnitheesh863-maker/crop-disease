@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login • Crop Disease Detection</title>
+<link rel="stylesheet" href="/static/css/app.css"/></head>
+<body class="auth">
+<div class="glass card">
+  <h1>🌱 Crop Disease Detection</h1>
+  <p class="muted">Sign in to your dashboard</p>
+  <form id="f">
+    <input name="email" type="email" placeholder="Email" required/>
+    <input name="password" type="password" placeholder="Password (min 6)" required minlength="6"/>
+    <button type="submit">Sign in</button>
+    <button type="button" id="reg" class="ghost">Create account</button>
+    <p id="msg" class="muted"></p>
+  </form>
+</div>
+<script>
+const f=document.getElementById('f'), msg=document.getElementById('msg');
+async function call(url){const fd=new FormData(f);const body=Object.fromEntries(fd);
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(body)});
+  const j=await r.json(); if(!r.ok){msg.textContent=j.error||'error';return;} location.href='/';}
+f.addEventListener('submit',e=>{e.preventDefault();call('/api/login');});
+document.getElementById('reg').onclick=()=>call('/api/register');
+</script></body></html>
