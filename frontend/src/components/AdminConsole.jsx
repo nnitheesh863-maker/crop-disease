@@ -236,8 +236,20 @@ function DailyActivityChart({ daily = [] }) {
   );
 }
 
-export default function AdminConsole({ currentUser, diseases = {}, onInspectScan, onToast }) {
-  const [subTab, setSubTab] = useState('reports');
+export default function AdminConsole({
+  currentUser,
+  diseases = {},
+  activeTab,
+  onTabChange,
+  onInspectScan,
+  onToast,
+}) {
+  const [internalSubTab, setInternalSubTab] = useState('reports');
+  const subTab = activeTab || internalSubTab;
+  const setSubTab = (next) => {
+    setInternalSubTab(next);
+    if (onTabChange) onTabChange(next);
+  };
   const [overview, setOverview] = useState(null);
   const [users, setUsers] = useState([]);
   const [predictions, setPredictions] = useState([]);

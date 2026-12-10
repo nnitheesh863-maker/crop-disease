@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import ParticleTerrainCanvas from './components/ParticleTerrainCanvas';
 import AuthView from './components/AuthView';
 import DashboardView from './components/DashboardView';
+import AdminDashboardView from './components/AdminDashboardView';
 import { api, getToken, setToken } from './services/api';
 
 export default function App() {
@@ -60,7 +61,11 @@ export default function App() {
           Initializing AgroVision Spectral Engine…
         </div>
       ) : user ? (
-        <DashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
+        user.role === 'admin' ? (
+          <AdminDashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
+        ) : (
+          <DashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
+        )
       ) : (
         <AuthView onAuthenticated={setUser} backendOnline={backendOnline} />
       )}

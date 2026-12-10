@@ -4,7 +4,6 @@ import {
   Activity,
   BookOpen,
   CheckCircle2,
-  Crown,
   Download,
   FlaskConical,
   History,
@@ -26,7 +25,6 @@ import ConfidenceGauge from './ConfidenceGauge';
 import { NdviHistogram, NdviScaleMeter, ProbabilityBars } from './NdviCharts';
 import SpectralCompareSlider from './SpectralCompareSlider';
 import OrbitalSatelliteGraphic from './OrbitalSatelliteGraphic';
-import AdminConsole from './AdminConsole';
 import ProfileView from './ProfileView';
 
 function AnimatedCounter({ value, decimals = 0, suffix = '' }) {
@@ -182,13 +180,10 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
     });
   }, [history, search, statusFilter]);
 
-  const isAdmin = user?.role === 'admin';
-
   const navItems = [
     { id: 'scanner', label: 'Diagnostic Lab', icon: FlaskConical },
     { id: 'history', label: 'Scan History', icon: History, badge: history.length },
     { id: 'atlas', label: 'Pathology Atlas', icon: BookOpen },
-    ...(isAdmin ? [{ id: 'admin', label: 'Admin & Reports', icon: Crown }] : []),
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
@@ -302,11 +297,11 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
                 fontSize: 10,
                 padding: '2px 7px',
                 borderRadius: 999,
-                background: isAdmin ? 'rgba(245,158,11,0.18)' : 'rgba(56,189,248,0.16)',
-                color: isAdmin ? '#fde68a' : '#7dd3fc',
+                background: 'rgba(56,189,248,0.16)',
+                color: '#7dd3fc',
               }}
             >
-              {isAdmin ? 'ADMIN' : 'USER'}
+              USER
             </span>
           </div>
           <div style={{ fontSize: 13, fontWeight: 600, marginTop: 4, wordBreak: 'break-all' }}>
@@ -347,7 +342,6 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
               {tab === 'scanner' && 'Crop Pathology & Spectral Studio'}
               {tab === 'history' && 'Diagnostic Archive'}
               {tab === 'atlas' && 'Agronomic Pathology Atlas'}
-              {tab === 'admin' && 'Admin Console • Users & 20x Reports'}
               {tab === 'profile' && 'Profile & Cloud Account'}
             </h1>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
@@ -915,17 +909,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
           </div>
         )}
 
-        {/* TAB 4: ADMIN CONSOLE & 20X REPORTS */}
-        {tab === 'admin' && isAdmin && (
-          <AdminConsole
-            currentUser={user}
-            diseases={diseases}
-            onInspectScan={handleInspectHistory}
-            onToast={showToast}
-          />
-        )}
-
-        {/* TAB 5: USER PROFILE */}
+        {/* TAB 4: USER PROFILE */}
         {tab === 'profile' && (
           <ProfileView
             user={user}

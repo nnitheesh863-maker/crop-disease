@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ShieldCheck, Sprout, Activity, Globe } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Sprout, Activity, Globe, Crown, User } from 'lucide-react';
 import { api, setToken } from '../services/api';
 import OrbitalSatelliteGraphic from './OrbitalSatelliteGraphic';
 
 export default function AuthView({ onAuthenticated, backendOnline }) {
   const [mode, setMode] = useState('login');
+  const [portal, setPortal] = useState('user'); // 'user' | 'admin'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -22,8 +23,14 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
         mode === 'login'
           ? await api.login(email, password)
           : await api.register(email, password, { full_name: fullName, farm_location: farmLocation });
+      const userObj = res.user || { email, role: 'user' };
+      if (mode === 'login' && portal === 'admin' && userObj.role !== 'admin') {
+        setToken('');
+        setError('Access denied: this account has standard User role, not Admin.');
+        return;
+      }
       if (res.token) setToken(res.token);
-      onAuthenticated(res.user || { email });
+      onAuthenticated(userObj);
     } catch (err) {
       setError(err.message || 'Authentication failed');
     } finally {
@@ -166,6 +173,38 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
               </button>
             ))}
           </div>
+
+          {mode === 'login' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
+              {[
+                { id: 'user', label: 'User Dashboard', icon: User, color: '#22c55e' },
+                { id: 'admin', label: 'Admin Dashboard', icon: Crown, color: '#f59e0b' },
+              ].map(({ id, label, icon: Icon, color }) => {
+                const active = portal === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setPortal(id);
+                      setError('');
+                    }}
+                    className="btn-ghost"
+                    style={{
+                      padding: '9px 10px',
+                      fontSize: 12,
+                      borderColor: active ? color : undefined,
+                      background: active ? `${color}22` : undefined,
+                      color: active ? '#f8fafc' : 'var(--text-muted)',
+                    }}
+                  >
+                    <Icon size={14} color={active ? color : '#94a3b8'} />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {mode === 'register' && (
