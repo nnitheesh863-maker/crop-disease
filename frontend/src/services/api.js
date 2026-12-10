@@ -1,4 +1,10 @@
-const RAW_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const DEFAULT_PROD_API = 'https://crop-disease-5e5a.onrender.com';
+const RAW_BASE = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? DEFAULT_PROD_API : '')
+)
+  .trim()
+  .replace(/\/+$/, '');
 
 export const API_BASE = RAW_BASE;
 

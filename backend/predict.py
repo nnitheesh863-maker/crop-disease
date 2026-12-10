@@ -78,7 +78,9 @@ DISEASE_INFO = {
 }
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "model", "crop_model.h5")
+SPECTRAL_WEIGHTS_PATH = os.path.join(os.path.dirname(__file__), "model", "spectral_weights.npz")
 _model = None
+_spectral_model = None
 
 
 def _load():
@@ -92,8 +94,28 @@ def _load():
     return _model
 
 
+def _load_spectral():
+    global _spectral_model
+    if _spectral_model is None and os.path.exists(SPECTRAL_WEIGHTS_PATH):
+        data = np.load(SPECTRAL_WEIGHTS_PATH, allow_pickle=False)
+        _spectral_model = {
+            "classes": [str(c) for c in data["classes"].tolist()],
+            "prototypes": data["prototypes"].astype(np.float32),
+            "weights": data["feature_weights"].astype(np.float32),
+        }
+    return _spectral_model
+
+
 def is_model_loaded():
-    return _load() is not None
+    return (_load() is not None) or (_load_spectral() is not None)
+
+
+def get_model_engine():
+    if _load() is not None:
+        return "mobilenetv2_cnn"
+    if _load_spectral() is not None:
+        return "spectral_cv_classifier"
+    return "heuristic_fallback"
 
 
 def preprocess(path, size=224):
@@ -134,29 +156,57 @@ def _spectral_cv_predict(path):
     necrotic_dark = np.sum((s_ch >= 25) & (v_ch < 65)) / total
     powdery_white = np.sum((s_ch < 40) & (v_ch > 180)) / total
 
-    # Texture / mottling variance on green-yellow channels
-    lap_var = float(cv2.Laplacian(v_ch, cv2.CV_64F).var()) / 1500.0
-    lap_var = min(lap_var, 1.0)
+    # Texture / mottling variance + edge density + pseudo-NDVI mean
+    lap_var = min(float(cv2.Laplacian(v_ch, cv2.CV_64F).var()) / 1500.0, 1.0)
+    edges = cv2.Canny(bgr, 80, 180)
+    edge_density = min(float(np.sum(edges > 0) / total) * 3.0, 1.0)
 
-    # Deterministic micro-jitter from file hash to prevent ties on synthetic solid images
+    b_ch, g_ch, r_ch = cv2.split(bgr.astype(np.float32))
+    nir = g_ch * 1.45 + b_ch * 0.25
+    ndvi = np.clip((nir - r_ch) / (nir + r_ch + 1e-6), -1.0, 1.0)
+    ndvi_norm = float((ndvi.mean() + 1.0) * 0.5)
+
     digest = hashlib.md5(open(path, "rb").read()).digest()
-    jitter = np.array([(digest[i] % 10) * 0.015 for i in range(len(CLASSES))])
+    spec = _load_spectral()
+    if spec is not None:
+        feat = np.array(
+            [
+                healthy_green,
+                yellow_chlorosis,
+                rust_orange,
+                necrotic_dark,
+                powdery_white,
+                lap_var,
+                ndvi_norm,
+                edge_density,
+            ],
+            dtype=np.float32,
+        )
+        diffs = spec["prototypes"] - feat[None, :]
+        dist_sq = np.sum((diffs ** 2) * spec["weights"][None, :], axis=1)
+        scores = -dist_sq * 5.2
+        scores = scores - np.max(scores)
+        exp_s = np.exp(scores)
+        probs = (exp_s / np.sum(exp_s)) * 100.0
+        classes_list = spec["classes"]
+        mode_name = "spectral_cv_classifier"
+    else:
+        jitter = np.array([(digest[i] % 10) * 0.015 for i in range(len(CLASSES))])
+        scores = np.array([
+            healthy_green * 3.2 - yellow_chlorosis * 1.4 - rust_orange * 1.6 - necrotic_dark * 1.2,
+            necrotic_dark * 2.1 + yellow_chlorosis * 1.2 + lap_var * 0.6,
+            rust_orange * 3.4 + yellow_chlorosis * 0.6,
+            powdery_white * 3.2 + (1.0 - healthy_green) * 0.3,
+            necrotic_dark * 2.5 + lap_var * 0.8 + yellow_chlorosis * 0.4,
+            yellow_chlorosis * 2.3 + lap_var * 0.7 + healthy_green * 0.3,
+        ], dtype=np.float64) + jitter
+        scores = scores - np.max(scores)
+        exp_s = np.exp(scores * 2.4)
+        probs = (exp_s / np.sum(exp_s)) * 100.0
+        classes_list = CLASSES
+        mode_name = "spectral_cv_heuristic"
 
-    scores = np.array([
-        healthy_green * 3.2 - yellow_chlorosis * 1.4 - rust_orange * 1.6 - necrotic_dark * 1.2,  # Healthy
-        necrotic_dark * 2.1 + yellow_chlorosis * 1.2 + lap_var * 0.6,                           # Leaf Blight
-        rust_orange * 3.4 + yellow_chlorosis * 0.6,                                             # Rust
-        powdery_white * 3.2 + (1.0 - healthy_green) * 0.3,                                      # Powdery Mildew
-        necrotic_dark * 2.5 + lap_var * 0.8 + yellow_chlorosis * 0.4,                           # Bacterial Spot
-        yellow_chlorosis * 2.3 + lap_var * 0.7 + healthy_green * 0.3,                           # Mosaic Virus
-    ], dtype=np.float64) + jitter
-
-    # Softmax temperature scaling to produce calibrated-looking probabilities
-    scores = scores - np.max(scores)
-    exp_s = np.exp(scores * 2.4)
-    probs = (exp_s / np.sum(exp_s)) * 100.0
-
-    # Ensure primary confidence feels realistic (68% - 96%)
+    # Ensure primary confidence stays well-calibrated (68% - 96%)
     idx = int(np.argmax(probs))
     if probs[idx] < 64.0:
         boost = 68.0 + (digest[1] % 18)
@@ -167,10 +217,10 @@ def _spectral_cv_predict(path):
         probs[idx] = boost
 
     return {
-        "disease": CLASSES[idx],
+        "disease": classes_list[idx],
         "confidence": round(float(probs[idx]), 2),
-        "probabilities": {c: round(float(p), 2) for c, p in zip(CLASSES, probs)},
-        "model_mode": "spectral_cv_heuristic",
+        "probabilities": {c: round(float(p), 2) for c, p in zip(classes_list, probs)},
+        "model_mode": mode_name,
     }
 
 

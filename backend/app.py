@@ -51,7 +51,7 @@ from werkzeug.utils import secure_filename
 
 from db import create_store
 from ndvi import compute_ndvi_stats
-from predict import CLASSES, DISEASE_INFO, is_model_loaded, predict_image
+from predict import CLASSES, DISEASE_INFO, get_model_engine, is_model_loaded, predict_image
 
 load_dotenv()
 
@@ -245,6 +245,7 @@ def root():
             "database": store.backend_name,
             "health": "/api/health",
             "model_loaded": is_model_loaded(),
+            "model_engine": get_model_engine(),
         }
     )
 
@@ -263,6 +264,7 @@ def api_health():
         "database": store.backend_name,
         "database_ok": db_ok,
         "model_loaded": is_model_loaded(),
+        "model_engine": get_model_engine(),
         "classes": CLASSES,
     }
     if getattr(store, "mongo_error", None):
