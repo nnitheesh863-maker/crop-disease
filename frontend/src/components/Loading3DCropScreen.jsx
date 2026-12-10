@@ -94,13 +94,25 @@ export default function Loading3DCropScreen({ onComplete, message }) {
       leaves.push(pts);
     }
 
-    const haloSpores = Array.from({ length: 34 }, (_, i) => ({
-      angle: (i / 34) * Math.PI * 2,
-      radius: 75 + (i % 5) * 14,
+    const haloSpores = Array.from({ length: 38 }, (_, i) => ({
+      angle: (i / 38) * Math.PI * 2,
+      radius: 72 + (i % 5) * 14,
       y: -75 + ((i * 23) % 155),
       speed: 0.4 + (i % 3) * 0.25,
-      color: i % 3 === 0 ? '#84cc16' : i % 2 === 0 ? '#4ade80' : '#2dd4bf',
+      color: ['#4ade80', '#a3e635', '#facc15', '#2dd4bf', '#34d399'][i % 5],
     }));
+
+    const crownSeeds = Array.from({ length: 12 }, (_, i) => {
+      const a = i * 2.39996;
+      const r = 3 + (i % 4) * 3;
+      return {
+        x: Math.cos(a) * r,
+        y: -60 - i * 1.8,
+        z: Math.sin(a) * r,
+        r: 3.4 - i * 0.12,
+        c: ['#facc15', '#a3e635', '#4ade80'][i % 3],
+      };
+    });
 
     let rot = 0;
     let rafId = 0;
@@ -178,28 +190,35 @@ export default function Loading3DCropScreen({ onComplete, message }) {
         const lefts = mapped.filter((p) => p.kind === 'edgeL');
         const rights = mapped.filter((p) => p.kind === 'edgeR');
 
-        // Fill translucent 3D leaf polygon
+        // Fill rich multi-colored shaded 3D leaf polygon
         if (lefts.length && rights.length && veins.length > 1) {
+          const baseV = veins[0];
+          const tipV = veins[veins.length - 1];
+          const leafFill = ctx.createLinearGradient(baseV.sx, baseV.sy, tipV.sx, tipV.sy);
+          leafFill.addColorStop(0, 'rgba(6, 95, 70, 0.88)');
+          leafFill.addColorStop(0.55, 'rgba(34, 197, 94, 0.82)');
+          leafFill.addColorStop(1, 'rgba(163, 230, 53, 0.9)');
+
           ctx.beginPath();
-          ctx.moveTo(veins[0].sx, veins[0].sy);
+          ctx.moveTo(baseV.sx, baseV.sy);
           for (const lp of lefts) ctx.lineTo(lp.sx, lp.sy);
-          ctx.lineTo(veins[veins.length - 1].sx, veins[veins.length - 1].sy);
+          ctx.lineTo(tipV.sx, tipV.sy);
           for (let i = rights.length - 1; i >= 0; i--) ctx.lineTo(rights[i].sx, rights[i].sy);
           ctx.closePath();
-          ctx.fillStyle = 'rgba(34, 197, 94, 0.24)';
+          ctx.fillStyle = leafFill;
           ctx.fill();
-          ctx.strokeStyle = 'rgba(74, 222, 128, 0.78)';
-          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = 'rgba(236, 253, 245, 0.52)';
+          ctx.lineWidth = 1.2;
           ctx.stroke();
         }
 
-        // Glowing midrib vein
+        // Glowing sunlit gold-lime midrib vein
         ctx.beginPath();
         veins.forEach((v, idx) => {
           if (idx === 0) ctx.moveTo(v.sx, v.sy);
           else ctx.lineTo(v.sx, v.sy);
         });
-        ctx.strokeStyle = '#a3e635';
+        ctx.strokeStyle = '#fef08a';
         ctx.lineWidth = 1.8;
         ctx.stroke();
 
@@ -212,6 +231,15 @@ export default function Loading3DCropScreen({ onComplete, message }) {
           ctx.lineWidth = 0.8;
           ctx.stroke();
         }
+      }
+
+      // Apical colorful grain/flower crown
+      for (const s of crownSeeds) {
+        const pt = project(s.x, s.y, s.z, rot);
+        ctx.beginPath();
+        ctx.arc(pt.sx, pt.sy, Math.max(1.5, s.r * pt.scale), 0, Math.PI * 2);
+        ctx.fillStyle = s.c;
+        ctx.fill();
       }
 
       // Orbiting 3D chlorophyll spores

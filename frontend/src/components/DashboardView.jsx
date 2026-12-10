@@ -24,7 +24,6 @@ import ScannerDropzone from './ScannerDropzone';
 import ConfidenceGauge from './ConfidenceGauge';
 import { NdviHistogram, NdviScaleMeter, ProbabilityBars } from './NdviCharts';
 import SpectralCompareSlider from './SpectralCompareSlider';
-import OrbitalSatelliteGraphic from './OrbitalSatelliteGraphic';
 import Crop3DShowcase from './Crop3DShowcase';
 import ProfileView from './ProfileView';
 
@@ -875,7 +874,11 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
                   Healthy chlorophyll absorbs visible red light and strongly reflects near-infrared (NIR) wavelengths. Our pipeline fuses a MobileNetV2-ready classifier with an RGB-to-NIR spectral proxy to compute per-pixel NDVI maps, cloud brightness masks, and necrotic lesion contours.
                 </p>
               </div>
-              <OrbitalSatelliteGraphic compact />
+              <Crop3DShowcase
+                title="3D Canopy Spectral Model"
+                subtitle="Lush Bio-3D & NDVI Thermal visualization"
+                height={230}
+              />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>

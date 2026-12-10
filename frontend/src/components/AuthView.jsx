@@ -11,7 +11,6 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { api, setToken } from '../services/api';
-import OrbitalSatelliteGraphic from './OrbitalSatelliteGraphic';
 import Crop3DShowcase from './Crop3DShowcase';
 
 export default function AuthView({ onAuthenticated, backendOnline }) {
@@ -19,7 +18,6 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
   const [portal, setPortal] = useState('user'); // 'user' | 'admin'
   const [registerRole, setRegisterRole] = useState('user'); // 'user' | 'admin'
   const [adminKey, setAdminKey] = useState('');
-  const [heroView, setHeroView] = useState('3d'); // '3d' | 'orbital'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -86,27 +84,6 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
               <span className="pulse-dot" />
               AgroVision AI • 3D Bio-Spectral
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {[
-                { id: '3d', label: '3D Crop' },
-                { id: 'orbital', label: 'Satellite' },
-              ].map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setHeroView(v.id)}
-                  className="btn-ghost"
-                  style={{
-                    padding: '4px 10px',
-                    fontSize: 11,
-                    borderColor: heroView === v.id ? '#4ade80' : undefined,
-                    background: heroView === v.id ? 'rgba(34,197,94,0.18)' : undefined,
-                  }}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
           </div>
 
           <h1 className="font-display gradient-text" style={{ fontSize: 'clamp(26px, 3.8vw, 38px)', margin: '0 0 10px', lineHeight: 1.1 }}>
@@ -117,14 +94,11 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
             Detect leaf diseases, render interactive 3D canopy & NDVI vigor heatmaps, manage role-based Admin reports, and export agronomic PDFs.
           </p>
 
-          {heroView === '3d' ? (
-            <Crop3DShowcase
-              title="Interactive 3D Crop Specimen"
-              subtitle="Hover to tilt • Real-time chlorophyll wireframe"
-            />
-          ) : (
-            <OrbitalSatelliteGraphic compact />
-          )}
+          <Crop3DShowcase
+            title="Interactive 3D Crop Specimen"
+            subtitle="Hover to tilt • Switch Lush Bio-3D / NDVI Thermal"
+            height={250}
+          />
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 14 }}>
             {[
