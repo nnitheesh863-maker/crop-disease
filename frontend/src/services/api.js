@@ -86,7 +86,11 @@ export const api = {
   getProfile: () => request('/api/profile'),
   updateProfile: (payload) =>
     request('/api/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
-  bootstrapAdmin: () => request('/api/admin/bootstrap', { method: 'POST' }),
+  bootstrapAdmin: (adminKey = '') =>
+    request('/api/admin/bootstrap', {
+      method: 'POST',
+      body: JSON.stringify({ admin_key: adminKey }),
+    }),
 
   login: (email, password) =>
     request('/api/login', {

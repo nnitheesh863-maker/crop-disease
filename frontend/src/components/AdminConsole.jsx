@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, resolveAssetUrl } from '../services/api';
+import Crop3DShowcase from './Crop3DShowcase';
 
 const DISEASE_COLORS = {
   Healthy: '#22c55e',
@@ -408,9 +409,9 @@ export default function AdminConsole({
               onClick={() => setSubTab(id)}
               className="btn-ghost"
               style={{
-                borderColor: subTab === id ? '#f59e0b' : undefined,
-                background: subTab === id ? 'rgba(245,158,11,0.16)' : undefined,
-                color: subTab === id ? '#fde68a' : undefined,
+                borderColor: subTab === id ? '#4ade80' : undefined,
+                background: subTab === id ? 'rgba(34,197,94,0.18)' : undefined,
+                color: subTab === id ? '#ecfdf5' : undefined,
               }}
             >
               <Icon size={15} />
@@ -436,10 +437,10 @@ export default function AdminConsole({
           {/* Global KPI Row */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
             {[
-              { label: 'Registered Users', val: overview?.total_users ?? 0, sub: `${overview?.total_admins ?? 0} Admins`, icon: Users, color: '#38bdf8' },
-              { label: 'Platform Total Scans', val: overview?.total_scans ?? 0, sub: `${overview?.unhealthy_count ?? 0} Alerts`, icon: Activity, color: '#a855f7' },
+              { label: 'Registered Users', val: overview?.total_users ?? 0, sub: `${overview?.total_admins ?? 0} Admins`, icon: Users, color: '#4ade80' },
+              { label: 'Platform Total Scans', val: overview?.total_scans ?? 0, sub: `${overview?.unhealthy_count ?? 0} Alerts`, icon: Activity, color: '#a3e635' },
               { label: 'Global Healthy Rate', val: `${overview?.healthy_rate ?? 0}%`, sub: `${overview?.healthy_count ?? 0} Healthy`, icon: CheckCircle2, color: '#22c55e' },
-              { label: 'Storage Engine', val: (overview?.database || 'sqlite').toUpperCase(), sub: `Avg NDVI ${overview?.avg_ndvi ?? 0}`, icon: Database, color: '#f59e0b' },
+              { label: 'Storage Engine', val: (overview?.database || 'sqlite').toUpperCase(), sub: `Avg NDVI ${overview?.avg_ndvi ?? 0}`, icon: Database, color: '#2dd4bf' },
             ].map(({ label, val, sub, icon: Icon, color }) => (
               <div key={label} className="glass-card glass-card-interactive" style={{ padding: 18 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -456,8 +457,8 @@ export default function AdminConsole({
             ))}
           </div>
 
-          {/* Charts Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18 }}>
+          {/* Charts + Live 3D Crop Bio-Twin Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
             <div className="glass-card" style={{ padding: 22 }}>
               <h3 className="font-display" style={{ margin: '0 0 16px', fontSize: 17 }}>
                 Global Pathology Distribution
@@ -471,6 +472,11 @@ export default function AdminConsole({
               </h3>
               <DailyActivityChart daily={overview?.daily_activity || []} />
             </div>
+
+            <Crop3DShowcase
+              title="3D Canopy Telemetry Twin"
+              subtitle="Live chlorophyll & NIR reflection matrix"
+            />
           </div>
 
           {/* Who Scanned How Much Leaderboard */}

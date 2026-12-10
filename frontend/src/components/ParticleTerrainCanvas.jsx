@@ -18,8 +18,8 @@ export default function ParticleTerrainCanvas() {
     let height = (canvas.height = window.innerHeight);
 
     const mouse = { x: width * 0.5, y: height * 0.4, active: false };
-    const particleCount = Math.min(68, Math.max(28, Math.floor(width / 24)));
-    const palette = ['#22c55e', '#4ade80', '#38bdf8', '#a855f7'];
+    const particleCount = Math.min(72, Math.max(32, Math.floor(width / 22)));
+    const palette = ['#22c55e', '#4ade80', '#a3e635', '#10b981', '#2dd4bf'];
 
     const particles = Array.from({ length: particleCount }, (_, i) => ({
       x: Math.random() * width,
@@ -71,8 +71,8 @@ export default function ParticleTerrainCanvas() {
         }
         ctx.strokeStyle =
           w % 2 === 0
-            ? `rgba(34, 197, 94, ${0.06 + w * 0.01})`
-            : `rgba(56, 189, 248, ${0.05 + w * 0.01})`;
+            ? `rgba(34, 197, 94, ${0.09 + w * 0.015})`
+            : `rgba(163, 230, 53, ${0.06 + w * 0.01})`;
         ctx.lineWidth = 1.1;
         ctx.stroke();
       }

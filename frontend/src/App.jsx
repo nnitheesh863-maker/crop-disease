@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import ParticleTerrainCanvas from './components/ParticleTerrainCanvas';
 import AuthView from './components/AuthView';
 import DashboardView from './components/DashboardView';
 import AdminDashboardView from './components/AdminDashboardView';
+import Loading3DCropScreen from './components/Loading3DCropScreen';
 import { api, getToken, setToken } from './services/api';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
+  const [transitionMsg, setTransitionMsg] = useState('');
   const [backendOnline, setBackendOnline] = useState(false);
 
   useEffect(() => {
@@ -28,6 +32,16 @@ export default function App() {
       .finally(() => setChecking(false));
   }, []);
 
+  const handleAuthenticated = (userObj) => {
+    setTransitionMsg(
+      userObj?.role === 'admin'
+        ? 'Admin Key Verified • Loading 3D Green Command Center…'
+        : 'Launching 3D Crop Pathology Studio…'
+    );
+    setShowSplash(true);
+    setUser(userObj);
+  };
+
   const handleLogout = async () => {
     try {
       await api.logout();
@@ -38,6 +52,8 @@ export default function App() {
     setUser(null);
   };
 
+  const isBooting = checking || showSplash;
+
   return (
     <>
       <div className="aurora-bg" />
@@ -45,30 +61,28 @@ export default function App() {
       <div className="aurora-orb aurora-orb-2" />
       <ParticleTerrainCanvas />
 
-      {checking ? (
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 2,
-            minHeight: '100vh',
-            display: 'grid',
-            placeItems: 'center',
-            color: '#94a3b8',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 13,
-          }}
-        >
-          Initializing AgroVision Spectral Engine…
-        </div>
-      ) : user ? (
-        user.role === 'admin' ? (
-          <AdminDashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
+      <AnimatePresence>
+        {isBooting && (
+          <Loading3DCropScreen
+            message={transitionMsg}
+            onComplete={() => {
+              setShowSplash(false);
+              setTransitionMsg('');
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {!isBooting &&
+        (user ? (
+          user.role === 'admin' ? (
+            <AdminDashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
+          ) : (
+            <DashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
+          )
         ) : (
-          <DashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
-        )
-      ) : (
-        <AuthView onAuthenticated={setUser} backendOnline={backendOnline} />
-      )}
+          <AuthView onAuthenticated={handleAuthenticated} backendOnline={backendOnline} />
+        ))}
     </>
   );
 }

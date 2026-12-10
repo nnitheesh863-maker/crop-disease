@@ -1,18 +1,19 @@
 :root {
-  --bg-deep: #050914;
-  --bg-mid: #0a1226;
-  --bg-surface: rgba(13, 22, 46, 0.68);
-  --bg-surface-strong: rgba(15, 26, 54, 0.88);
-  --border: rgba(148, 163, 184, 0.16);
-  --border-glow: rgba(34, 197, 94, 0.45);
-  --text: #eef4ff;
-  --text-muted: #94a3b8;
+  --bg-deep: #030b07;
+  --bg-mid: #071910;
+  --bg-surface: rgba(7, 26, 17, 0.72);
+  --bg-surface-strong: rgba(8, 32, 20, 0.9);
+  --border: rgba(74, 222, 128, 0.18);
+  --border-glow: rgba(34, 197, 94, 0.55);
+  --text: #ecfdf5;
+  --text-muted: #86efacaa;
   --emerald: #22c55e;
   --emerald-bright: #4ade80;
-  --cyan: #38bdf8;
+  --lime: #a3e635;
+  --cyan: #2dd4bf;
   --amber: #f59e0b;
   --coral: #fb7185;
-  --violet: #a855f7;
+  --violet: #34d399;
   --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
   --font-sans: Inter, system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -34,44 +35,44 @@ body {
   overflow-x: hidden;
 }
 
-/* Animated Ambient Aurora Background */
+/* Animated Ambient Emerald Aurora Background */
 .aurora-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(900px 550px at 85% -5%, rgba(56, 189, 248, 0.16), transparent 60%),
-    radial-gradient(850px 520px at -5% 105%, rgba(34, 197, 94, 0.16), transparent 60%),
-    radial-gradient(600px 420px at 50% 45%, rgba(168, 85, 247, 0.07), transparent 65%),
-    linear-gradient(180deg, #040812 0%, #070f23 50%, #050a18 100%);
+    radial-gradient(950px 580px at 85% -5%, rgba(16, 185, 129, 0.22), transparent 60%),
+    radial-gradient(900px 560px at -5% 105%, rgba(34, 197, 94, 0.24), transparent 60%),
+    radial-gradient(640px 440px at 50% 45%, rgba(163, 230, 53, 0.08), transparent 65%),
+    linear-gradient(180deg, #020a06 0%, #05180f 52%, #030d08 100%);
 }
 
 .aurora-orb {
   position: fixed;
   border-radius: 999px;
-  filter: blur(80px);
-  opacity: 0.35;
+  filter: blur(84px);
+  opacity: 0.42;
   pointer-events: none;
   z-index: 0;
-  animation: floatOrb 16s ease-in-out infinite alternate;
+  animation: floatOrb 14s ease-in-out infinite alternate;
 }
 
 .aurora-orb-1 {
-  width: 420px;
-  height: 420px;
-  background: radial-gradient(circle, rgba(34, 197, 94, 0.45), transparent 70%);
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.52), transparent 70%);
   top: -80px;
-  left: 15%;
+  left: 12%;
 }
 
 .aurora-orb-2 {
-  width: 380px;
-  height: 380px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.4), transparent 70%);
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(163, 230, 53, 0.35), transparent 70%);
   bottom: -60px;
-  right: 10%;
-  animation-delay: -7s;
+  right: 8%;
+  animation-delay: -6s;
 }
 
 @keyframes floatOrb {
@@ -292,7 +293,7 @@ body {
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #f8fafc 10%, #4ade80 55%, #38bdf8 95%);
+  background: linear-gradient(135deg, #ecfdf5 10%, #4ade80 55%, #a3e635 95%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

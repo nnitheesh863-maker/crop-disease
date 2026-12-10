@@ -60,6 +60,7 @@ UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(APP_DIR, "static", "uploa
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(APP_DIR, "crop.db"))
 ALLOWED_EXT = {"png", "jpg", "jpeg", "tif", "tiff", "webp"}
 TOKEN_MAX_AGE = 60 * 60 * 24 * 7  # 7 days
+ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", "crop2026").strip()
 ADMIN_EMAILS = {
     e.strip().lower()
     for e in os.environ.get("ADMIN_EMAILS", "").split(",")
@@ -290,10 +291,21 @@ def api_register():
     pw = data.get("password") or ""
     full_name = (data.get("full_name") or "").strip()
     farm_location = (data.get("farm_location") or "").strip()
+    requested_role = (data.get("role") or "user").strip().lower()
+    admin_key = (data.get("admin_key") or "").strip()
+
     if "@" not in email or len(email) < 5 or len(pw) < 6:
         return jsonify({"error": "Enter a valid email and password (min 6 chars)."}), 400
 
-    role = "admin" if (email in ADMIN_EMAILS or store.count_users() == 0) else "user"
+    if requested_role == "admin" or admin_key:
+        if admin_key != ADMIN_SECRET_KEY:
+            return jsonify({"error": "Invalid private Admin key."}), 403
+        role = "admin"
+    elif email in ADMIN_EMAILS:
+        role = "admin"
+    else:
+        role = "user"
+
     uid = store.create_user(
         email,
         generate_password_hash(pw),
@@ -381,10 +393,15 @@ def api_update_profile():
 @app.post("/api/admin/bootstrap")
 @login_required
 def api_bootstrap_admin():
-    """Allows the first user to claim Admin role only when zero admins exist."""
+    """Allows a signed-in user to activate Admin role with the private Admin key."""
     user = current_user()
-    if store.count_admins() > 0 and user.get("role") != "admin":
-        return jsonify({"error": "An administrator already exists."}), 403
+    data = request.get_json(silent=True) or {}
+    admin_key = (data.get("admin_key") or "").strip()
+    if admin_key:
+        if admin_key != ADMIN_SECRET_KEY:
+            return jsonify({"error": "Invalid private Admin key."}), 403
+    elif store.count_admins() > 0 and user.get("role") != "admin":
+        return jsonify({"error": "Private Admin key required."}), 403
     updated = store.update_user(user["id"], {"role": "admin"})
     return jsonify({"ok": True, "user": updated})
 

@@ -7,7 +7,8 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [farmLocation, setFarmLocation] = useState(user?.farm_location || '');
   const [password, setPassword] = useState('');
-  const [meta, setMeta] = useState({ database: 'mongodb', scan_count: 0, can_bootstrap_admin: false });
+  const [adminKey, setAdminKey] = useState('');
+  const [meta, setMeta] = useState({ database: 'mongodb', scan_count: 0 });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -17,7 +18,6 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
         setMeta({
           database: res.database || 'sqlite',
           scan_count: res.scan_count || 0,
-          can_bootstrap_admin: !!res.can_bootstrap_admin,
         });
         if (res.user) {
           setFullName(res.user.full_name || '');
@@ -45,14 +45,15 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
     }
   };
 
-  const handleClaimAdmin = async () => {
+  const handleClaimAdmin = async (e) => {
+    e.preventDefault();
     try {
-      const res = await api.bootstrapAdmin();
+      const res = await api.bootstrapAdmin(adminKey.trim());
       onUserUpdated(res.user);
-      setMeta((m) => ({ ...m, can_bootstrap_admin: false }));
-      onToast('Admin role activated! Admin & Reports console unlocked.');
+      setAdminKey('');
+      onToast('Private key verified! Switching to Admin Green Dashboard.');
     } catch (err) {
-      onToast(err.message || 'Unable to claim admin role');
+      onToast(err.message || 'Invalid private Admin key');
     }
   };
 
@@ -74,14 +75,14 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
               height: 64,
               borderRadius: 20,
               background: isAdmin
-                ? 'linear-gradient(135deg, #f59e0b, #ef4444)'
-                : 'linear-gradient(135deg, #22c55e, #38bdf8)',
+                ? 'linear-gradient(135deg, #22c55e, #a3e635)'
+                : 'linear-gradient(135deg, #10b981, #2dd4bf)',
               display: 'grid',
               placeItems: 'center',
               color: '#03130b',
               fontWeight: 700,
               fontSize: 24,
-              boxShadow: '0 0 28px rgba(56,189,248,0.28)',
+              boxShadow: '0 0 28px rgba(34, 197, 94, 0.35)',
             }}
           >
             {(user?.full_name || user?.email || 'U')[0].toUpperCase()}
@@ -91,15 +92,7 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
               <h2 className="font-display" style={{ margin: 0, fontSize: 21 }}>
                 {user?.full_name || 'Agronomist Profile'}
               </h2>
-              <span
-                className="holo-pill"
-                style={{
-                  padding: '3px 10px',
-                  fontSize: 11,
-                  borderColor: isAdmin ? 'rgba(245,158,11,0.5)' : 'rgba(56,189,248,0.4)',
-                  color: isAdmin ? '#fde68a' : '#7dd3fc',
-                }}
-              >
+              <span className="holo-pill" style={{ padding: '3px 10px', fontSize: 11 }}>
                 {isAdmin ? <Crown size={12} /> : <User size={12} />}
                 {isAdmin ? 'Admin' : 'Standard User'}
               </span>
@@ -111,7 +104,7 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
+          <div style={{ padding: 14, borderRadius: 14, background: 'rgba(34,197,94,0.06)', border: '1px solid var(--border)' }}>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Database size={13} color="#4ade80" />
               Cloud Storage
@@ -120,37 +113,47 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
               {meta.database}
             </div>
           </div>
-          <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
+          <div style={{ padding: 14, borderRadius: 14, background: 'rgba(34,197,94,0.06)', border: '1px solid var(--border)' }}>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ShieldCheck size={13} color="#38bdf8" />
+              <ShieldCheck size={13} color="#a3e635" />
               Your Total Scans
             </div>
-            <div className="font-display" style={{ fontSize: 20, fontWeight: 700, marginTop: 4 }}>
+            <div className="font-display" style={{ fontSize: 20, fontWeight: 700, marginTop: 4, color: '#bef264' }}>
               {meta.scan_count}
             </div>
           </div>
         </div>
 
-        {meta.can_bootstrap_admin && !isAdmin && (
-          <div
+        {!isAdmin && (
+          <form
+            onSubmit={handleClaimAdmin}
             style={{
               padding: 16,
               borderRadius: 16,
-              background: 'rgba(245,158,11,0.1)',
-              border: '1px solid rgba(245,158,11,0.35)',
+              background: 'rgba(34, 197, 94, 0.08)',
+              border: '1px solid rgba(74, 222, 128, 0.35)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#fde68a', marginBottom: 6 }}>
-              No Administrator Configured Yet
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#bbf7d0', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <KeyRound size={14} color="#a3e635" />
+              Unlock Admin Console with Private Key
             </div>
-            <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
-              Claim the Administrator profile to unlock User CRUD Management, Global Scan Audit, and 20x Platform Reports.
-            </div>
-            <button type="button" className="btn-primary" onClick={handleClaimAdmin}>
+            <input
+              className="input-field"
+              type="password"
+              required
+              placeholder="Enter private Admin key"
+              value={adminKey}
+              onChange={(e) => setAdminKey(e.target.value)}
+            />
+            <button type="submit" className="btn-primary">
               <Crown size={15} />
-              Activate Admin Profile
+              Activate Admin Role
             </button>
-          </div>
+          </form>
         )}
       </motion.div>
 

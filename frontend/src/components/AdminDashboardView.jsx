@@ -113,8 +113,8 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
           top: 0,
           height: '100vh',
           padding: 20,
-          borderRight: '1px solid rgba(245, 158, 11, 0.22)',
-          background: 'linear-gradient(180deg, rgba(16, 12, 28, 0.9), rgba(6, 11, 25, 0.88))',
+          borderRight: '1px solid rgba(74, 222, 128, 0.24)',
+          background: 'linear-gradient(180deg, rgba(4, 22, 14, 0.92), rgba(3, 13, 9, 0.9))',
           backdropFilter: 'blur(20px)',
           display: 'flex',
           flexDirection: 'column',
@@ -128,21 +128,21 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
               width: 44,
               height: 44,
               borderRadius: 14,
-              background: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+              background: 'linear-gradient(135deg, #22c55e, #a3e635)',
               display: 'grid',
               placeItems: 'center',
-              color: '#0b0814',
-              boxShadow: '0 0 26px rgba(245, 158, 11, 0.4)',
+              color: '#03130b',
+              boxShadow: '0 0 28px rgba(74, 222, 128, 0.45)',
             }}
           >
             <Crown size={22} />
           </div>
           <div>
-            <div className="font-display" style={{ fontWeight: 700, fontSize: 16 }}>
+            <div className="font-display" style={{ fontWeight: 700, fontSize: 16, color: '#ecfdf5' }}>
               AgroVision Admin
             </div>
-            <div className="font-mono" style={{ fontSize: 10.5, color: '#fbbf24' }}>
-              COMMAND CENTER
+            <div className="font-mono" style={{ fontSize: 10.5, color: '#4ade80' }}>
+              BIO-GREEN COMMAND
             </div>
           </div>
         </div>
@@ -161,11 +161,11 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
                   gap: 10,
                   padding: '12px 14px',
                   borderRadius: 14,
-                  border: active ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid transparent',
+                  border: active ? '1px solid rgba(74, 222, 128, 0.48)' : '1px solid transparent',
                   background: active
-                    ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.14))'
+                    ? 'linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(163, 230, 53, 0.14))'
                     : 'transparent',
-                  color: active ? '#fef3c7' : 'var(--text-muted)',
+                  color: active ? '#ecfdf5' : 'var(--text-muted)',
                   fontWeight: active ? 600 : 500,
                   fontSize: 13.5,
                   cursor: 'pointer',
@@ -173,7 +173,7 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
                   transition: 'all 0.2s ease',
                 }}
               >
-                <Icon size={17} color={active ? '#fbbf24' : '#94a3b8'} />
+                <Icon size={17} color={active ? '#a3e635' : '#86efacaa'} />
                 <span>{label}</span>
               </button>
             );
@@ -185,15 +185,15 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
           style={{
             padding: 14,
             borderRadius: 16,
-            background: 'rgba(245, 158, 11, 0.06)',
-            border: '1px solid rgba(245, 158, 11, 0.24)',
+            background: 'rgba(34, 197, 94, 0.08)',
+            border: '1px solid rgba(74, 222, 128, 0.26)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#fbbf24', fontWeight: 700, letterSpacing: '0.05em' }}>
+            <span style={{ fontSize: 11, color: '#4ade80', fontWeight: 700, letterSpacing: '0.05em' }}>
               ADMIN PROFILE
             </span>
-            <ShieldCheck size={14} color="#fbbf24" />
+            <ShieldCheck size={14} color="#a3e635" />
           </div>
           <div style={{ fontSize: 13, fontWeight: 600, marginTop: 6, wordBreak: 'break-all' }}>
             {user?.full_name || user?.email}
@@ -226,19 +226,11 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
           }}
         >
           <div>
-            <div
-              className="holo-pill"
-              style={{
-                marginBottom: 8,
-                borderColor: 'rgba(245, 158, 11, 0.45)',
-                background: 'rgba(245, 158, 11, 0.12)',
-                color: '#fde68a',
-              }}
-            >
-              <Crown size={13} />
-              Role-Based Admin Portal • Full CRUD & Telemetry
+            <div className="holo-pill" style={{ marginBottom: 8 }}>
+              <Crown size={13} color="#a3e635" />
+              Role-Based Admin Portal • Full CRUD & 3D Telemetry
             </div>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 'clamp(22px, 3vw, 30px)', color: '#fef3c7' }}>
+            <h1 className="font-display gradient-text" style={{ margin: 0, fontSize: 'clamp(22px, 3vw, 30px)' }}>
               {section === 'reports' && 'Platform Telemetry & 20x Reports'}
               {section === 'users' && 'User Accounts & Role Management'}
               {section === 'scans' && 'Global Scan Audit & Verification'}
@@ -257,9 +249,9 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
                 style={{
                   padding: '8px 12px',
                   fontSize: 12,
-                  borderColor: section === id ? '#f59e0b' : undefined,
-                  background: section === id ? 'rgba(245,158,11,0.16)' : undefined,
-                  color: section === id ? '#fde68a' : undefined,
+                  borderColor: section === id ? '#4ade80' : undefined,
+                  background: section === id ? 'rgba(34,197,94,0.18)' : undefined,
+                  color: section === id ? '#ecfdf5' : undefined,
                 }}
               >
                 {label}
@@ -368,9 +360,9 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
               zIndex: 60,
               padding: '12px 18px',
               borderRadius: 14,
-              background: 'rgba(16, 12, 28, 0.95)',
-              border: '1px solid rgba(245, 158, 11, 0.45)',
-              color: '#fef3c7',
+              background: 'rgba(4, 22, 14, 0.96)',
+              border: '1px solid rgba(74, 222, 128, 0.5)',
+              color: '#ecfdf5',
               fontSize: 13,
               fontWeight: 500,
               boxShadow: '0 14px 40px rgba(0,0,0,0.55)',

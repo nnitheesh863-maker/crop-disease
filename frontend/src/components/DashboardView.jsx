@@ -25,6 +25,7 @@ import ConfidenceGauge from './ConfidenceGauge';
 import { NdviHistogram, NdviScaleMeter, ProbabilityBars } from './NdviCharts';
 import SpectralCompareSlider from './SpectralCompareSlider';
 import OrbitalSatelliteGraphic from './OrbitalSatelliteGraphic';
+import Crop3DShowcase from './Crop3DShowcase';
 import ProfileView from './ProfileView';
 
 function AnimatedCounter({ value, decimals = 0, suffix = '' }) {
@@ -196,8 +197,8 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
           top: 0,
           height: '100vh',
           padding: 20,
-          borderRight: '1px solid var(--border)',
-          background: 'rgba(6, 11, 25, 0.78)',
+          borderRight: '1px solid rgba(74, 222, 128, 0.22)',
+          background: 'linear-gradient(180deg, rgba(4, 22, 14, 0.9), rgba(3, 12, 8, 0.88))',
           backdropFilter: 'blur(20px)',
           display: 'flex',
           flexDirection: 'column',
@@ -212,7 +213,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
               width: 42,
               height: 42,
               borderRadius: 14,
-              background: 'linear-gradient(135deg, #22c55e, #38bdf8)',
+              background: 'linear-gradient(135deg, #22c55e, #a3e635)',
               display: 'grid',
               placeItems: 'center',
               color: '#03130b',
@@ -245,9 +246,9 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
                   justifyContent: 'space-between',
                   padding: '12px 14px',
                   borderRadius: 14,
-                  border: active ? '1px solid rgba(56,189,248,0.35)' : '1px solid transparent',
+                  border: active ? '1px solid rgba(74,222,128,0.42)' : '1px solid transparent',
                   background: active
-                    ? 'linear-gradient(135deg, rgba(34,197,94,0.16), rgba(56,189,248,0.14))'
+                    ? 'linear-gradient(135deg, rgba(34,197,94,0.22), rgba(163,230,53,0.12))'
                     : 'transparent',
                   color: active ? '#f8fafc' : 'var(--text-muted)',
                   fontWeight: active ? 600 : 500,
@@ -394,7 +395,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
               decimals: 0,
               suffix: '',
               icon: Activity,
-              color: '#38bdf8',
+              color: '#4ade80',
             },
             {
               label: 'Healthy Canopy Rate',
@@ -410,7 +411,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
               decimals: 1,
               suffix: '%',
               icon: Sparkles,
-              color: '#a855f7',
+              color: '#a3e635',
             },
             {
               label: 'Mean NDVI Proxy',
@@ -418,7 +419,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
               decimals: 3,
               suffix: '',
               icon: Satellite,
-              color: '#4ade80',
+              color: '#2dd4bf',
             },
           ].map(({ label, val, decimals, suffix, icon: Icon, color }, idx) => (
             <motion.div
@@ -456,13 +457,25 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
         {/* TAB 1: SCANNER & DIAGNOSTIC RESULT */}
         {tab === 'scanner' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-            <ScannerDropzone
-              file={file}
-              previewUrl={previewUrl}
-              analyzing={analyzing}
-              onSelectFile={handleSelectFile}
-              onAnalyze={handleAnalyze}
-            />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
+              <div style={{ flex: '2 1 480px', minWidth: 0 }}>
+                <ScannerDropzone
+                  file={file}
+                  previewUrl={previewUrl}
+                  analyzing={analyzing}
+                  onSelectFile={handleSelectFile}
+                  onAnalyze={handleAnalyze}
+                />
+              </div>
+              {!activeResult && (
+                <div style={{ flex: '1 1 290px', minWidth: 0 }}>
+                  <Crop3DShowcase
+                    title="3D Crop Bio-Twin"
+                    subtitle="Interactive chlorophyll & spectral mesh"
+                  />
+                </div>
+              )}
+            </div>
 
             <AnimatePresence>
               {activeResult && (
