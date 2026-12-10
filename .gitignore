@@ -1,0 +1,22 @@
+# Python / Backend
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+backend/crop.db
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+.vercel
+
+# Env & OS
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db

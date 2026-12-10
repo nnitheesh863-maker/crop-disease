@@ -1,5 +1,6 @@
 __pycache__
 *.pyc
 crop.db
+.env
 static/uploads/*
 !static/uploads/.gitkeep

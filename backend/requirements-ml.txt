@@ -1,0 +1,6 @@
+# Optional heavy ML training & TensorFlow inference dependencies
+# Install with: pip install -r requirements-ml.txt
+tensorflow==2.16.1
+scikit-learn==1.5.1
+matplotlib==3.9.2
+seaborn==0.13.2
