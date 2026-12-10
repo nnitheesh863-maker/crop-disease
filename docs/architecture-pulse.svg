@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 170" width="100%" height="170">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#020c08"/>
+      <stop offset="50%" stop-color="#051c12"/>
+      <stop offset="100%" stop-color="#020c08"/>
+    </linearGradient>
+    <linearGradient id="pulseLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="50%" stop-color="#a3e635"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1100" height="170" rx="18" fill="url(#archBg)" stroke="#4ade80" stroke-opacity="0.25"/>
+
+  <!-- Connecting Rails -->
+  <line x1="290" y1="85" x2="415" y2="85" stroke="url(#pulseLine)" stroke-width="2.5" stroke-dasharray="6 6"/>
+  <line x1="685" y1="85" x2="810" y2="85" stroke="url(#pulseLine)" stroke-width="2.5" stroke-dasharray="6 6"/>
+
+  <!-- Animated Data Packets -->
+  <circle cx="290" cy="85" r="5" fill="#a3e635">
+    <animate attributeName="cx" values="290;415;290" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="685" cy="85" r="5" fill="#2dd4bf">
+    <animate attributeName="cx" values="685;810;685" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Node 1: Vercel Frontend -->
+  <g transform="translate(36, 30)">
+    <rect width="254" height="110" rx="16" fill="#062819" stroke="#4ade80" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, monospace" font-size="11" fill="#86efac" font-weight="700">FRONTEND • VERCEL</text>
+    <text x="20" y="60" font-family="system-ui, sans-serif" font-size="18" fill="#ecfdf5" font-weight="700">React + 3D Studio</text>
+    <text x="20" y="84" font-family="system-ui, sans-serif" font-size="12" fill="#a7f3d0">3D Crop UI • Phone Nav • RBAC</text>
+  </g>
+
+  <!-- Node 2: Render Backend -->
+  <g transform="translate(415, 30)">
+    <rect width="270" height="110" rx="16" fill="#062819" stroke="#a3e635" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, monospace" font-size="11" fill="#bef264" font-weight="700">BACKEND • RENDER</text>
+    <text x="20" y="60" font-family="system-ui, sans-serif" font-size="18" fill="#ecfdf5" font-weight="700">Flask + Spectral AI</text>
+    <text x="20" y="84" font-family="system-ui, sans-serif" font-size="12" fill="#d9f99d">OpenCV NDVI • PDF/CSV • CRUD</text>
+  </g>
+
+  <!-- Node 3: MongoDB Atlas -->
+  <g transform="translate(810, 30)">
+    <rect width="254" height="110" rx="16" fill="#062819" stroke="#2dd4bf" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, monospace" font-size="11" fill="#5eead4" font-weight="700">DATABASE • CLOUD</text>
+    <text x="20" y="60" font-family="system-ui, sans-serif" font-size="18" fill="#ecfdf5" font-weight="700">MongoDB Atlas</text>
+    <text x="20" y="84" font-family="system-ui, sans-serif" font-size="12" fill="#99f6e4">Users • Scans • Heatmaps</text>
+  </g>
+</svg>
