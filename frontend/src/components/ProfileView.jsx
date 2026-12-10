@@ -7,7 +7,6 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [farmLocation, setFarmLocation] = useState(user?.farm_location || '');
   const [password, setPassword] = useState('');
-  const [adminKey, setAdminKey] = useState('');
   const [meta, setMeta] = useState({ database: 'mongodb', scan_count: 0 });
   const [saving, setSaving] = useState(false);
 
@@ -42,18 +41,6 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
       onToast(err.message || 'Could not update profile');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleClaimAdmin = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await api.bootstrapAdmin(adminKey.trim());
-      onUserUpdated(res.user);
-      setAdminKey('');
-      onToast('Private key verified! Switching to Admin Green Dashboard.');
-    } catch (err) {
-      onToast(err.message || 'Invalid private Admin key');
     }
   };
 
@@ -123,38 +110,6 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
             </div>
           </div>
         </div>
-
-        {!isAdmin && (
-          <form
-            onSubmit={handleClaimAdmin}
-            style={{
-              padding: 16,
-              borderRadius: 16,
-              background: 'rgba(34, 197, 94, 0.08)',
-              border: '1px solid rgba(74, 222, 128, 0.35)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#bbf7d0', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <KeyRound size={14} color="#a3e635" />
-              Unlock Admin Console with Private Key
-            </div>
-            <input
-              className="input-field"
-              type="password"
-              required
-              placeholder="Enter private Admin key"
-              value={adminKey}
-              onChange={(e) => setAdminKey(e.target.value)}
-            />
-            <button type="submit" className="btn-primary">
-              <Crown size={15} />
-              Activate Admin Role
-            </button>
-          </form>
-        )}
       </motion.div>
 
       {/* Profile Update Form */}

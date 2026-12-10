@@ -4,33 +4,29 @@ import {
   Activity,
   BarChart3,
   Crown,
-  FlaskConical,
   LogOut,
   ShieldCheck,
   Users,
   User,
-  Database,
+  X,
+  Download,
 } from 'lucide-react';
 import { api, resolveAssetUrl } from '../services/api';
 import AdminConsole from './AdminConsole';
 import ProfileView from './ProfileView';
-import ScannerDropzone from './ScannerDropzone';
 import ConfidenceGauge from './ConfidenceGauge';
-import { NdviHistogram, NdviScaleMeter, ProbabilityBars } from './NdviCharts';
+import { NdviScaleMeter, ProbabilityBars } from './NdviCharts';
 import SpectralCompareSlider from './SpectralCompareSlider';
 
 /**
  * Dedicated Administrator Dashboard (Role-Based Access: role === 'admin').
- * Distinct amber/gold command center layout landing directly on 20x Platform
- * Reports, User CRUD Management, Global Scan Audit, and Admin Profile.
+ * Shows ONLY Admin features: 20x Platform Reports, User Management (CRUD),
+ * Global Scan Audit & Inspection Modal, and Admin Profile.
  */
 export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
-  const [section, setSection] = useState('reports'); // 'reports' | 'users' | 'scans' | 'scanner' | 'profile'
+  const [section, setSection] = useState('reports'); // 'reports' | 'users' | 'scans' | 'profile'
   const [diseases, setDiseases] = useState({});
   const [inspectedScan, setInspectedScan] = useState(null);
-  const [file, setFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
-  const [analyzing, setAnalyzing] = useState(false);
   const [toast, setToast] = useState('');
 
   const showToast = (msg) => {
@@ -53,51 +49,22 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
       status: item.status,
       ndvi: {
         mean: item.ndvi_mean ?? 0,
-        histogram: [],
         zones: item.zones || {},
         heatmap_data_url: item.heatmap_data_url,
         lesion_overlay_data_url: item.lesion_overlay_data_url,
       },
       treatment: item.treatment,
       fertilizer: item.fertilizer,
-      prevention: item.prevention,
-      symptoms: item.symptoms,
-      severity: item.severity,
-      pathogen_type: item.pathogen_type,
       notes: item.notes || '',
       verified_by: item.verified_by || '',
       image_url: item.image_url,
-      previewLocalUrl: resolveAssetUrl(item.image_url),
     });
-    setSection('scanner');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSelectFile = (f) => {
-    setFile(f);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(URL.createObjectURL(f));
-  };
-
-  const handleAnalyze = async () => {
-    if (!file) return;
-    setAnalyzing(true);
-    try {
-      const res = await api.predict(file);
-      setInspectedScan({ ...res, previewLocalUrl: previewUrl });
-      showToast(`Admin scan stored in MongoDB: ${res.disease} (${res.confidence.toFixed(1)}%)`);
-    } catch (err) {
-      showToast(err.message || 'Analysis failed');
-    } finally {
-      setAnalyzing(false);
-    }
   };
 
   const navItems = [
     { id: 'reports', label: '20x Reports & KPIs', icon: BarChart3 },
     { id: 'users', label: 'User Management (CRUD)', icon: Users },
     { id: 'scans', label: 'All User Scans', icon: Activity },
-    { id: 'scanner', label: 'Spectral Lab & Inspector', icon: FlaskConical },
     { id: 'profile', label: 'Admin Profile', icon: User },
   ];
 
@@ -228,13 +195,12 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
           <div>
             <div className="holo-pill" style={{ marginBottom: 8 }}>
               <Crown size={13} color="#a3e635" />
-              Role-Based Admin Portal • Full CRUD & 3D Telemetry
+              Admin Only Console • User CRUD & 20x Reports
             </div>
             <h1 className="font-display gradient-text" style={{ margin: 0, fontSize: 'clamp(22px, 3vw, 30px)' }}>
               {section === 'reports' && 'Platform Telemetry & 20x Reports'}
-              {section === 'users' && 'User Accounts & Role Management'}
+              {section === 'users' && 'User Accounts & CRUD Management'}
               {section === 'scans' && 'Global Scan Audit & Verification'}
-              {section === 'scanner' && 'Spectral Lab & Scan Inspector'}
               {section === 'profile' && 'Administrator Profile & Cloud Settings'}
             </h1>
           </div>
@@ -281,71 +247,102 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
           />
         )}
 
-        {/* Spectral Scanner / Inspector for Admin */}
-        {section === 'scanner' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <ScannerDropzone
-              file={file}
-              previewUrl={previewUrl}
-              analyzing={analyzing}
-              onSelectFile={handleSelectFile}
-              onAnalyze={handleAnalyze}
-            />
-
-            {inspectedScan && (
-              <div className="glass-card" style={{ padding: 24 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingBottom: 16, borderBottom: '1px solid var(--border)' }}>
-                  <div>
-                    <div className="font-mono" style={{ fontSize: 12, color: '#7dd3fc' }}>
-                      Scan #{inspectedScan.id} {inspectedScan.user_email ? `• Scanned by ${inspectedScan.user_email}` : ''}
-                    </div>
-                    <h2 className="font-display" style={{ margin: '6px 0 0', fontSize: 26 }}>
-                      {inspectedScan.disease}
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => api.downloadReport(inspectedScan.id)}
-                  >
-                    Download PDF Report
-                  </button>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: 20, marginTop: 20 }}>
-                  <div style={{ padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <ConfidenceGauge value={inspectedScan.confidence} status={inspectedScan.status} />
-                    <ProbabilityBars probabilities={inspectedScan.probabilities} activeDisease={inspectedScan.disease} />
-                  </div>
-                  <div style={{ padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
-                    <SpectralCompareSlider
-                      originalSrc={inspectedScan.previewLocalUrl || resolveAssetUrl(inspectedScan.image_url)}
-                      heatmapSrc={inspectedScan.ndvi?.heatmap_data_url}
-                      lesionSrc={inspectedScan.ndvi?.lesion_overlay_data_url}
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20, marginTop: 20 }}>
-                  <div style={{ padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
-                    <NdviScaleMeter mean={inspectedScan.ndvi?.mean ?? 0} zones={inspectedScan.ndvi?.zones ?? {}} />
-                  </div>
-                  {inspectedScan.ndvi?.histogram?.length > 0 && (
-                    <div style={{ padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
-                      <NdviHistogram histogram={inspectedScan.ndvi.histogram} mean={inspectedScan.ndvi.mean} />
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Admin Profile */}
         {section === 'profile' && (
           <ProfileView user={user} onUserUpdated={onUserUpdated} onToast={showToast} />
         )}
       </main>
+
+      {/* Admin Scan Inspection Modal */}
+      <AnimatePresence>
+        {inspectedScan && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 80,
+              background: 'rgba(2, 10, 6, 0.82)',
+              backdropFilter: 'blur(8px)',
+              display: 'grid',
+              placeItems: 'center',
+              padding: 16,
+              overflowY: 'auto',
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="glass-card"
+              style={{
+                width: 'min(900px, 100%)',
+                padding: 24,
+                background: 'rgba(4, 20, 13, 0.96)',
+                borderColor: 'rgba(74, 222, 128, 0.4)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', paddingBottom: 14, borderBottom: '1px solid var(--border)' }}>
+                <div>
+                  <div className="font-mono" style={{ fontSize: 12, color: '#4ade80' }}>
+                    Scan #{inspectedScan.id} • Scanned by {inspectedScan.user_email || 'Unknown user'}
+                  </div>
+                  <h2 className="font-display" style={{ margin: '4px 0 0', fontSize: 24 }}>
+                    {inspectedScan.disease}
+                  </h2>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => api.downloadReport(inspectedScan.id)}
+                    style={{ padding: '8px 14px', fontSize: 13 }}
+                  >
+                    <Download size={15} />
+                    PDF Report
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    style={{ padding: 8 }}
+                    onClick={() => setInspectedScan(null)}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginTop: 18 }}>
+                <div style={{ padding: 16, borderRadius: 16, background: 'rgba(34,197,94,0.05)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <ConfidenceGauge value={inspectedScan.confidence} status={inspectedScan.status} />
+                  <ProbabilityBars probabilities={inspectedScan.probabilities} activeDisease={inspectedScan.disease} />
+                  <NdviScaleMeter mean={inspectedScan.ndvi?.mean ?? 0} zones={inspectedScan.ndvi?.zones ?? {}} />
+                </div>
+
+                <div style={{ padding: 16, borderRadius: 16, background: 'rgba(34,197,94,0.05)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <SpectralCompareSlider
+                    originalSrc={resolveAssetUrl(inspectedScan.image_url)}
+                    heatmapSrc={inspectedScan.ndvi?.heatmap_data_url}
+                    lesionSrc={inspectedScan.ndvi?.lesion_overlay_data_url}
+                  />
+                  {inspectedScan.treatment && (
+                    <div style={{ fontSize: 13, color: '#d1fae5', lineHeight: 1.5 }}>
+                      <strong>Treatment:</strong> {inspectedScan.treatment}
+                    </div>
+                  )}
+                  {inspectedScan.notes && (
+                    <div style={{ fontSize: 12.5, color: '#a7f3d0', padding: 10, borderRadius: 10, background: 'rgba(34,197,94,0.1)' }}>
+                      <strong>Notes:</strong> {inspectedScan.notes}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {toast && (

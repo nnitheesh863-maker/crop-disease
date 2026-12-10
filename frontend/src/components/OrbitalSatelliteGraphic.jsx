@@ -144,11 +144,14 @@ export default function OrbitalSatelliteGraphic({ compact = false }) {
         {/* Animated Scan Line across Field */}
         <motion.line
           x1="120"
+          y1="226"
           x2="360"
-          stroke="#38bdf8"
+          y2="226"
+          stroke="#4ade80"
           strokeWidth="2.5"
           filter="url(#softGlow)"
-          animate={{ y1: [226, 300, 226], y2: [226, 300, 226] }}
+          initial={{ y: 0 }}
+          animate={{ y: [0, 74, 0] }}
           transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
         />
 
