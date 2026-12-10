@@ -47,7 +47,7 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
   const isAdmin = user?.role === 'admin';
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 18 }}>
       {/* Identity Card */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}

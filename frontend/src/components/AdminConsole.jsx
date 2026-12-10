@@ -435,7 +435,7 @@ export default function AdminConsole({
       {subTab === 'reports' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {/* Global KPI Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
+          <div className="kpi-grid">
             {[
               { label: 'Registered Users', val: overview?.total_users ?? 0, sub: `${overview?.total_admins ?? 0} Admins`, icon: Users, color: '#4ade80' },
               { label: 'Platform Total Scans', val: overview?.total_scans ?? 0, sub: `${overview?.unhealthy_count ?? 0} Alerts`, icon: Activity, color: '#a3e635' },
@@ -458,7 +458,7 @@ export default function AdminConsole({
           </div>
 
           {/* Charts + Live 3D Crop Bio-Twin Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))', gap: 16 }}>
             <div className="glass-card" style={{ padding: 22 }}>
               <h3 className="font-display" style={{ margin: '0 0 16px', fontSize: 17 }}>
                 Global Pathology Distribution
@@ -609,7 +609,7 @@ export default function AdminConsole({
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))', gap: 14 }}>
             {filteredUsers.map((u) => {
               const isSelf = u.id === currentUser?.id;
               return (
@@ -769,7 +769,7 @@ export default function AdminConsole({
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))', gap: 14 }}>
             {filteredScans.map((p) => (
               <div key={p.id} className="glass-card glass-card-interactive" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -910,7 +910,7 @@ export default function AdminConsole({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, color: 'var(--text-muted)' }}>Full Name</label>
                   <input
@@ -929,7 +929,7 @@ export default function AdminConsole({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, color: 'var(--text-muted)' }}>Role</label>
                   <select

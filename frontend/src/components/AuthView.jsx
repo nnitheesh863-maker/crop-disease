@@ -72,8 +72,8 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
         style={{
           width: 'min(1080px, 100%)',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
-          gap: 24,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+          gap: 20,
           alignItems: 'center',
         }}
       >
@@ -287,7 +287,7 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
             )}
 
             {mode === 'register' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 10 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
                     Full Name

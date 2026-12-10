@@ -328,7 +328,14 @@ export default function Crop3DShowcase({
 
       <canvas
         ref={canvasRef}
-        style={{ width: '100%', maxWidth: 360, height, display: 'block', margin: '0 auto' }}
+        style={{
+          width: '100%',
+          maxWidth: 360,
+          aspectRatio: `360 / ${height}`,
+          height: 'auto',
+          display: 'block',
+          margin: '0 auto',
+        }}
       />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 6 }}>

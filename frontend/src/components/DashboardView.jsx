@@ -325,7 +325,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
       </aside>
 
       {/* Main Content */}
-      <main style={{ padding: '24px clamp(16px, 3vw, 34px)', maxWidth: 1240, width: '100%', margin: '0 auto' }}>
+      <main className="main-content" style={{ padding: '20px clamp(12px, 3vw, 34px)', maxWidth: 1240, width: '100%', margin: '0 auto' }}>
         {/* Mobile Quick Nav */}
         <div
           style={{
@@ -349,23 +349,25 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {navItems.map(({ id, label }) => (
-              <button
-                key={`top-${id}`}
-                type="button"
-                onClick={() => setTab(id)}
-                className="btn-ghost"
-                style={{
-                  padding: '8px 12px',
-                  fontSize: 12,
-                  borderColor: tab === id ? '#22c55e' : undefined,
-                  background: tab === id ? 'rgba(34,197,94,0.14)' : undefined,
-                }}
-              >
-                {label}
-              </button>
-            ))}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="top-nav-pills" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {navItems.map(({ id, label }) => (
+                <button
+                  key={`top-${id}`}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className="btn-ghost"
+                  style={{
+                    padding: '8px 12px',
+                    fontSize: 12,
+                    borderColor: tab === id ? '#22c55e' : undefined,
+                    background: tab === id ? 'rgba(34,197,94,0.14)' : undefined,
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={onLogout}
@@ -379,14 +381,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
         </div>
 
         {/* KPI Cards */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: 14,
-            marginBottom: 22,
-          }}
-        >
+        <div className="kpi-grid" style={{ marginBottom: 22 }}>
           {[
             {
               label: 'Total Scans',
@@ -457,7 +452,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
         {tab === 'scanner' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
-              <div style={{ flex: '2 1 480px', minWidth: 0 }}>
+              <div style={{ flex: '2 1 320px', minWidth: 0 }}>
                 <ScannerDropzone
                   file={file}
                   previewUrl={previewUrl}
@@ -544,8 +539,8 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-                      gap: 20,
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+                      gap: 16,
                       marginTop: 22,
                       alignItems: 'center',
                     }}
@@ -594,8 +589,8 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                      gap: 20,
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+                      gap: 16,
                       marginTop: 20,
                     }}
                   >
@@ -769,7 +764,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
                 <div>No diagnostic records match your filter.</div>
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 14 }}>
                 {filteredHistory.map((item, idx) => (
                   <motion.div
                     key={item.id}
@@ -861,7 +856,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
         {/* TAB 3: PATHOLOGY ATLAS */}
         {tab === 'atlas' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div className="glass-card" style={{ padding: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20, alignItems: 'center' }}>
+            <div className="glass-card" style={{ padding: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 20, alignItems: 'center' }}>
               <div>
                 <div className="holo-pill" style={{ marginBottom: 10 }}>
                   <Satellite size={13} />
@@ -881,7 +876,7 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 16 }}>
               {Object.entries(diseases).map(([name, info], idx) => (
                 <motion.div
                   key={name}
@@ -935,6 +930,21 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
         )}
       </main>
 
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
+        {navItems.map(({ id, label, icon: Icon }) => (
+          <button
+            key={`mob-${id}`}
+            type="button"
+            className={tab === id ? 'active' : ''}
+            onClick={() => setTab(id)}
+          >
+            <Icon size={18} color={tab === id ? '#4ade80' : '#86efacaa'} />
+            <span>{label.split(' ')[0]}</span>
+          </button>
+        ))}
+      </nav>
+
       {/* Floating Toast */}
       <AnimatePresence>
         {toast && (
@@ -942,11 +952,8 @@ export default function DashboardView({ user, onUserUpdated, onLogout }) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            className="floating-toast"
             style={{
-              position: 'fixed',
-              bottom: 22,
-              right: 22,
-              zIndex: 60,
               padding: '12px 18px',
               borderRadius: 14,
               background: 'rgba(10, 18, 38, 0.94)',

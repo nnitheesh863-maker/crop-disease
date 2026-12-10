@@ -181,7 +181,7 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
       </aside>
 
       {/* Admin Main Area */}
-      <main style={{ padding: '24px clamp(16px, 3vw, 34px)', maxWidth: 1260, width: '100%', margin: '0 auto' }}>
+      <main className="main-content" style={{ padding: '20px clamp(12px, 3vw, 34px)', maxWidth: 1260, width: '100%', margin: '0 auto' }}>
         <div
           style={{
             display: 'flex',
@@ -205,24 +205,26 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
             </h1>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {navItems.map(({ id, label }) => (
-              <button
-                key={`top-${id}`}
-                type="button"
-                onClick={() => setSection(id)}
-                className="btn-ghost"
-                style={{
-                  padding: '8px 12px',
-                  fontSize: 12,
-                  borderColor: section === id ? '#4ade80' : undefined,
-                  background: section === id ? 'rgba(34,197,94,0.18)' : undefined,
-                  color: section === id ? '#ecfdf5' : undefined,
-                }}
-              >
-                {label}
-              </button>
-            ))}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="top-nav-pills" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {navItems.map(({ id, label }) => (
+                <button
+                  key={`top-${id}`}
+                  type="button"
+                  onClick={() => setSection(id)}
+                  className="btn-ghost"
+                  style={{
+                    padding: '8px 12px',
+                    fontSize: 12,
+                    borderColor: section === id ? '#4ade80' : undefined,
+                    background: section === id ? 'rgba(34,197,94,0.18)' : undefined,
+                    color: section === id ? '#ecfdf5' : undefined,
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={onLogout}
@@ -252,6 +254,21 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
           <ProfileView user={user} onUserUpdated={onUserUpdated} onToast={showToast} />
         )}
       </main>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Admin Mobile Navigation">
+        {navItems.map(({ id, label, icon: Icon }) => (
+          <button
+            key={`mob-${id}`}
+            type="button"
+            className={section === id ? 'active' : ''}
+            onClick={() => setSection(id)}
+          >
+            <Icon size={18} color={section === id ? '#a3e635' : '#86efacaa'} />
+            <span>{label.split(' ')[0]}</span>
+          </button>
+        ))}
+      </nav>
 
       {/* Admin Scan Inspection Modal */}
       <AnimatePresence>
@@ -314,7 +331,7 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginTop: 18 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: 16, marginTop: 18 }}>
                 <div style={{ padding: 16, borderRadius: 16, background: 'rgba(34,197,94,0.05)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <ConfidenceGauge value={inspectedScan.confidence} status={inspectedScan.status} />
                   <ProbabilityBars probabilities={inspectedScan.probabilities} activeDisease={inspectedScan.disease} />
@@ -350,11 +367,8 @@ export default function AdminDashboardView({ user, onUserUpdated, onLogout }) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
+            className="floating-toast"
             style={{
-              position: 'fixed',
-              bottom: 22,
-              right: 22,
-              zIndex: 60,
               padding: '12px 18px',
               borderRadius: 14,
               background: 'rgba(4, 22, 14, 0.96)',

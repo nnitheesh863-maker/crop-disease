@@ -307,9 +307,8 @@ export default function Loading3DCropScreen({ onComplete, message }) {
         <div
           style={{
             position: 'relative',
-            width: 340,
-            maxWidth: '100%',
-            height: 300,
+            width: 'min(320px, 100%)',
+            aspectRatio: '320 / 285',
             margin: '0 auto',
             display: 'grid',
             placeItems: 'center',
@@ -321,8 +320,8 @@ export default function Loading3DCropScreen({ onComplete, message }) {
             transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
             style={{
               position: 'absolute',
-              width: 245,
-              height: 245,
+              width: '74%',
+              aspectRatio: '1 / 1',
               borderRadius: '50%',
               border: '1.5px dashed rgba(74, 222, 128, 0.35)',
               transform: 'rotateX(68deg)',
@@ -334,8 +333,8 @@ export default function Loading3DCropScreen({ onComplete, message }) {
             transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
             style={{
               position: 'absolute',
-              width: 280,
-              height: 280,
+              width: '86%',
+              aspectRatio: '1 / 1',
               borderRadius: '50%',
               border: '1px solid rgba(163, 230, 53, 0.25)',
               transform: 'rotateX(74deg) rotateY(20deg)',
@@ -346,9 +345,9 @@ export default function Loading3DCropScreen({ onComplete, message }) {
           <canvas
             ref={canvasRef}
             style={{
-              width: 320,
-              height: 300,
-              maxWidth: '100%',
+              width: '100%',
+              aspectRatio: '340 / 320',
+              height: 'auto',
               display: 'block',
             }}
           />
