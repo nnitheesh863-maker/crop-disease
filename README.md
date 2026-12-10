@@ -23,6 +23,8 @@ Full-stack crop pathology diagnostics and vegetation vigor analysis platform wit
 3. Environment variables on Render:
    - `SECRET_KEY` — random secret string
    - `FLASK_ENV` — `production`
+   - `MONGODB_URI` — your MongoDB Atlas connection string (`mongodb+srv://...`)
+   - `MONGODB_DB` — `crop_disease`
    - `CORS_ORIGINS` — your Vercel domain (e.g. `https://your-app.vercel.app`) or `*`
 4. Copy your deployed Render URL (e.g. `https://crop-disease-api.onrender.com`).
 

@@ -1,30 +1,43 @@
 """
-Crop Disease Detection — Flask REST API (Render-ready)
-====================================================
+Crop Disease Detection — Flask REST API (MongoDB Atlas / SQLite + Admin CRUD)
+=============================================================================
 Routes:
-  GET  /                    -> API status JSON
-  GET  /api/health          -> Render health check
-  POST /api/register        -> create user + return signed Bearer token
-  POST /api/login           -> authenticate + return signed Bearer token
-  POST /api/logout          -> clear session cookie
-  GET  /api/me              -> current authenticated user
-  POST /api/predict         -> upload image, run inference + NDVI spectral mapping
-  GET  /api/history         -> list previous predictions for current user
-  DELETE /api/history/<id>  -> delete a prediction entry
-  GET  /api/stats           -> aggregate user analytics
-  GET  /api/diseases        -> disease encyclopedia metadata
-  GET  /api/report/<id>.pdf -> download formatted PDF report
-  GET  /static/uploads/...  -> serve uploaded crop images
+  GET    /                          -> API status JSON
+  GET    /api/health                -> Render health check (database + model status)
+  POST   /api/register              -> create user + signed Bearer token
+  POST   /api/login                 -> authenticate + signed Bearer token
+  POST   /api/logout                -> clear session cookie
+  GET    /api/me                    -> current authenticated user
+  GET    /api/profile               -> get current user profile
+  PATCH  /api/profile               -> update name, farm_location, password
+  POST   /api/admin/bootstrap       -> elevate current user to admin if 0 admins exist
+  POST   /api/predict               -> upload image, run inference + NDVI spectral mapping
+  GET    /api/history               -> list previous predictions for current user
+  PATCH  /api/history/<id>          -> update user's scan notes
+  DELETE /api/history/<id>          -> delete user's scan
+  GET    /api/stats                 -> aggregate user analytics
+  GET    /api/diseases              -> disease encyclopedia metadata
+  GET    /api/report/<id>.pdf       -> download formatted PDF report (owner or admin)
+  GET    /api/admin/overview        -> platform-wide KPIs, daily activity & scanner leaderboard
+  GET    /api/admin/users           -> list all users + scan metrics
+  POST   /api/admin/users           -> create user/admin
+  PATCH  /api/admin/users/<id>      -> update user profile, role, status, password
+  DELETE /api/admin/users/<id>      -> delete user + cascade their scans
+  GET    /api/admin/predictions     -> list all scans across all users
+  PATCH  /api/admin/predictions/<id>-> verify/update scan diagnosis & notes
+  DELETE /api/admin/predictions/<id>-> delete any scan
+  GET    /api/admin/reports/export.csv -> export full diagnostic CSV report
 """
+import base64
+import csv
 import io
 import json
 import os
-import sqlite3
 import uuid
 from functools import wraps
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request, send_file, send_from_directory, session
+from flask import Flask, Response, jsonify, request, send_file, send_from_directory, session
 from flask_cors import CORS
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from PIL import Image
@@ -36,6 +49,7 @@ from reportlab.pdfgen import canvas as pdfcanvas
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
+from db import create_store
 from ndvi import compute_ndvi_stats
 from predict import CLASSES, DISEASE_INFO, is_model_loaded, predict_image
 
@@ -46,10 +60,13 @@ UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(APP_DIR, "static", "uploa
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(APP_DIR, "crop.db"))
 ALLOWED_EXT = {"png", "jpg", "jpeg", "tif", "tiff", "webp"}
 TOKEN_MAX_AGE = 60 * 60 * 24 * 7  # 7 days
+ADMIN_EMAILS = {
+    e.strip().lower()
+    for e in os.environ.get("ADMIN_EMAILS", "").split(",")
+    if e.strip()
+}
 
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-if os.path.dirname(DB_PATH):
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
 app = Flask(__name__, static_folder=None)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-crop-disease-secret-change-in-prod")
@@ -57,7 +74,6 @@ app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB
 app.config["SESSION_COOKIE_SAMESITE"] = "None" if os.environ.get("FLASK_ENV") == "production" else "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("FLASK_ENV") == "production"
 
-# CORS configuration for Vercel frontend <-> Render backend
 raw_origins = os.environ.get("CORS_ORIGINS", "*").strip()
 if raw_origins == "*":
     CORS(
@@ -78,65 +94,39 @@ else:
     )
 
 serializer = URLSafeTimedSerializer(app.config["SECRET_KEY"], salt="crop-auth-token")
+store = create_store(DB_PATH)
 
 
-# ---------- Database ----------
-def db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+# ---------- Helpers ----------
+def _make_preview_data_url(fpath, max_dim=480):
+    try:
+        img = Image.open(fpath).convert("RGB")
+        img.thumbnail((max_dim, max_dim))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=82)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        return None
 
 
-def init_db():
-    with db() as c:
-        c.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              email TEXT UNIQUE NOT NULL,
-              password_hash TEXT NOT NULL,
-              created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS predictions (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              user_id INTEGER NOT NULL,
-              image_path TEXT NOT NULL,
-              disease TEXT NOT NULL,
-              confidence REAL NOT NULL,
-              status TEXT NOT NULL,
-              ndvi_mean REAL,
-              treatment TEXT,
-              fertilizer TEXT,
-              probabilities_json TEXT,
-              zones_json TEXT,
-              heatmap_data_url TEXT,
-              lesion_overlay_data_url TEXT,
-              model_mode TEXT,
-              created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-              FOREIGN KEY(user_id) REFERENCES users(id)
-            );
-            """
-        )
-        # Safe schema migration for existing crop.db files
-        existing_cols = {
-            row["name"] for row in c.execute("PRAGMA table_info(predictions)").fetchall()
-        }
-        migrations = {
-            "probabilities_json": "TEXT",
-            "zones_json": "TEXT",
-            "heatmap_data_url": "TEXT",
-            "lesion_overlay_data_url": "TEXT",
-            "model_mode": "TEXT",
-        }
-        for col, col_type in migrations.items():
-            if col not in existing_cols:
-                c.execute(f"ALTER TABLE predictions ADD COLUMN {col} {col_type}")
+def _resolve_upload_file(image_path):
+    rel = (image_path or "").replace("\\", "/")
+    prefix = "static/uploads/"
+    if rel.startswith(prefix):
+        return os.path.join(UPLOAD_DIR, rel[len(prefix):])
+    return os.path.join(APP_DIR, rel)
 
 
-init_db()
+def _remove_file_safe(image_path):
+    try:
+        full_path = _resolve_upload_file(image_path)
+        if os.path.exists(full_path):
+            os.remove(full_path)
+    except OSError:
+        pass
 
 
-# ---------- Token & Session Auth ----------
 def make_token(user_id):
     return serializer.dumps({"uid": int(user_id)})
 
@@ -169,10 +159,10 @@ def current_user():
     uid = _extract_uid()
     if not uid:
         return None
-    with db() as c:
-        return c.execute(
-            "SELECT id, email, created_at FROM users WHERE id=?", (uid,)
-        ).fetchone()
+    u = store.get_user_by_id(uid)
+    if u and u.get("email", "").lower() in ADMIN_EMAILS and u.get("role") != "admin":
+        u = store.update_user(u["id"], {"role": "admin"}) or u
+    return u
 
 
 def login_required(fn):
@@ -181,13 +171,26 @@ def login_required(fn):
         user = current_user()
         if not user:
             return jsonify({"error": "Authentication required"}), 401
+        if user.get("status") == "suspended":
+            return jsonify({"error": "Your account has been suspended by an administrator."}), 403
         return fn(*args, **kwargs)
 
     return wrapper
 
 
-def _serialize_prediction(row):
-    d = dict(row)
+def admin_required(fn):
+    @wraps(fn)
+    @login_required
+    def wrapper(*args, **kwargs):
+        user = current_user()
+        if user.get("role") != "admin":
+            return jsonify({"error": "Administrator privileges required"}), 403
+        return fn(*args, **kwargs)
+
+    return wrapper
+
+
+def _serialize_prediction(d):
     probs = {}
     zones = {}
     if d.get("probabilities_json"):
@@ -202,18 +205,20 @@ def _serialize_prediction(row):
             zones = {}
     info = DISEASE_INFO.get(d["disease"], {})
     rel = (d.get("image_path") or "").replace("\\", "/")
-    if rel and not rel.startswith("/"):
-        image_url = "/" + rel
-    else:
-        image_url = rel
+    file_url = "/" + rel if rel and not rel.startswith("/") else rel
+    image_url = d.get("image_data_url") or file_url
     return {
         "id": d["id"],
+        "user_id": d.get("user_id"),
+        "user_email": d.get("user_email") or "",
         "disease": d["disease"],
         "confidence": d["confidence"],
         "status": d["status"],
         "ndvi_mean": d["ndvi_mean"],
         "treatment": d["treatment"],
         "fertilizer": d["fertilizer"],
+        "notes": d.get("notes") or "",
+        "verified_by": d.get("verified_by") or "",
         "probabilities": probs,
         "zones": zones,
         "heatmap_data_url": d.get("heatmap_data_url"),
@@ -225,7 +230,8 @@ def _serialize_prediction(row):
         "prevention": info.get("prevention", ""),
         "color": info.get("color", "#22c55e"),
         "image_url": image_url,
-        "created_at": d["created_at"],
+        "created_at": d.get("created_at"),
+        "updated_at": d.get("updated_at") or d.get("created_at"),
     }
 
 
@@ -236,6 +242,7 @@ def root():
         {
             "service": "Crop Disease Detection API",
             "status": "online",
+            "database": store.backend_name,
             "health": "/api/health",
             "model_loaded": is_model_loaded(),
         }
@@ -244,14 +251,23 @@ def root():
 
 @app.get("/api/health")
 def api_health():
-    return jsonify(
-        {
-            "status": "ok",
-            "service": "crop-disease-api",
-            "model_loaded": is_model_loaded(),
-            "classes": CLASSES,
-        }
-    )
+    db_ok = True
+    if hasattr(store, "ping"):
+        try:
+            store.ping()
+        except Exception as exc:
+            db_ok = f"error: {exc}"
+    payload = {
+        "status": "ok",
+        "service": "crop-disease-api",
+        "database": store.backend_name,
+        "database_ok": db_ok,
+        "model_loaded": is_model_loaded(),
+        "classes": CLASSES,
+    }
+    if getattr(store, "mongo_error", None):
+        payload["mongo_fallback_reason"] = store.mongo_error
+    return jsonify(payload)
 
 
 @app.get("/api/diseases")
@@ -264,26 +280,33 @@ def serve_upload(filename):
     return send_from_directory(UPLOAD_DIR, filename)
 
 
-# ---------- Auth API ----------
+# ---------- Auth & Profile API ----------
 @app.post("/api/register")
 def api_register():
     data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()
     pw = data.get("password") or ""
+    full_name = (data.get("full_name") or "").strip()
+    farm_location = (data.get("farm_location") or "").strip()
     if "@" not in email or len(email) < 5 or len(pw) < 6:
         return jsonify({"error": "Enter a valid email and password (min 6 chars)."}), 400
-    try:
-        with db() as c:
-            cur = c.execute(
-                "INSERT INTO users (email, password_hash) VALUES (?,?)",
-                (email, generate_password_hash(pw)),
-            )
-            uid = cur.lastrowid
-        session["user_id"] = uid
-        token = make_token(uid)
-        return jsonify({"ok": True, "token": token, "user": {"id": uid, "email": email}}), 201
-    except sqlite3.IntegrityError:
+
+    role = "admin" if (email in ADMIN_EMAILS or store.count_users() == 0) else "user"
+    uid = store.create_user(
+        email,
+        generate_password_hash(pw),
+        full_name=full_name,
+        farm_location=farm_location,
+        role=role,
+        status="active",
+    )
+    if uid is None:
         return jsonify({"error": "Email is already registered."}), 409
+
+    user_obj = store.get_user_by_id(uid)
+    session["user_id"] = uid
+    token = make_token(uid)
+    return jsonify({"ok": True, "token": token, "user": user_obj}), 201
 
 
 @app.post("/api/login")
@@ -291,20 +314,19 @@ def api_login():
     data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()
     pw = data.get("password") or ""
-    with db() as c:
-        u = c.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+    u = store.get_user_by_email(email)
     if not u or not check_password_hash(u["password_hash"], pw):
         return jsonify({"error": "Invalid email or password."}), 401
+    if u.get("status") == "suspended":
+        return jsonify({"error": "Account suspended. Contact an administrator."}), 403
+
+    if email in ADMIN_EMAILS and u.get("role") != "admin":
+        store.update_user(u["id"], {"role": "admin"})
+
     session["user_id"] = u["id"]
     token = make_token(u["id"])
-    return jsonify(
-        {
-            "ok": True,
-            "token": token,
-            "email": u["email"],
-            "user": {"id": u["id"], "email": u["email"]},
-        }
-    )
+    user_obj = store.get_user_by_id(u["id"])
+    return jsonify({"ok": True, "token": token, "email": u["email"], "user": user_obj})
 
 
 @app.post("/api/logout")
@@ -316,8 +338,53 @@ def api_logout():
 @app.get("/api/me")
 @login_required
 def api_me():
-    u = current_user()
-    return jsonify({"user": dict(u)})
+    return jsonify({"user": current_user(), "database": store.backend_name})
+
+
+@app.get("/api/profile")
+@login_required
+def api_get_profile():
+    user = current_user()
+    rows = store.get_user_stats_rows(user["id"])
+    return jsonify(
+        {
+            "user": user,
+            "database": store.backend_name,
+            "scan_count": len(rows),
+            "can_bootstrap_admin": store.count_admins() == 0,
+        }
+    )
+
+
+@app.patch("/api/profile")
+@login_required
+def api_update_profile():
+    user = current_user()
+    data = request.get_json(silent=True) or {}
+    updates = {}
+    if "full_name" in data:
+        updates["full_name"] = str(data.get("full_name") or "").strip()[:100]
+    if "farm_location" in data:
+        updates["farm_location"] = str(data.get("farm_location") or "").strip()[:120]
+    if data.get("password"):
+        pw = str(data["password"])
+        if len(pw) < 6:
+            return jsonify({"error": "New password must be at least 6 characters."}), 400
+        updates["password_hash"] = generate_password_hash(pw)
+
+    updated = store.update_user(user["id"], updates)
+    return jsonify({"ok": True, "user": updated})
+
+
+@app.post("/api/admin/bootstrap")
+@login_required
+def api_bootstrap_admin():
+    """Allows the first user to claim Admin role only when zero admins exist."""
+    user = current_user()
+    if store.count_admins() > 0 and user.get("role") != "admin":
+        return jsonify({"error": "An administrator already exists."}), 403
+    updated = store.update_user(user["id"], {"role": "admin"})
+    return jsonify({"ok": True, "user": updated})
 
 
 # ---------- Prediction API ----------
@@ -350,34 +417,35 @@ def api_predict():
     info = DISEASE_INFO.get(pred["disease"], {})
     status = "healthy" if pred["disease"].lower() == "healthy" else "unhealthy"
     rel_url = f"static/uploads/{user['id']}/{fname}"
+    image_data_url = _make_preview_data_url(fpath)
 
-    with db() as c:
-        cur = c.execute(
-            """INSERT INTO predictions
-            (user_id, image_path, disease, confidence, status, ndvi_mean, treatment, fertilizer,
-             probabilities_json, zones_json, heatmap_data_url, lesion_overlay_data_url, model_mode)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (
-                user["id"],
-                rel_url,
-                pred["disease"],
-                pred["confidence"],
-                status,
-                ndvi["mean"],
-                info.get("treatment"),
-                info.get("fertilizer"),
-                json.dumps(pred.get("probabilities", {})),
-                json.dumps(ndvi.get("zones", {})),
-                ndvi.get("heatmap_data_url"),
-                ndvi.get("lesion_overlay_data_url"),
-                pred.get("model_mode", "spectral_cv_heuristic"),
-            ),
-        )
-        pid = cur.lastrowid
+    pid = store.create_prediction(
+        {
+            "user_id": user["id"],
+            "user_email": user["email"],
+            "image_path": rel_url,
+            "image_data_url": image_data_url,
+            "disease": pred["disease"],
+            "confidence": pred["confidence"],
+            "status": status,
+            "ndvi_mean": ndvi["mean"],
+            "treatment": info.get("treatment"),
+            "fertilizer": info.get("fertilizer"),
+            "notes": "",
+            "verified_by": "",
+            "probabilities_json": json.dumps(pred.get("probabilities", {})),
+            "zones_json": json.dumps(ndvi.get("zones", {})),
+            "heatmap_data_url": ndvi.get("heatmap_data_url"),
+            "lesion_overlay_data_url": ndvi.get("lesion_overlay_data_url"),
+            "model_mode": pred.get("model_mode", "spectral_cv_heuristic"),
+        }
+    )
 
     return jsonify(
         {
             "id": pid,
+            "user_id": user["id"],
+            "user_email": user["email"],
             "disease": pred["disease"],
             "confidence": pred["confidence"],
             "probabilities": pred.get("probabilities", {}),
@@ -391,7 +459,8 @@ def api_predict():
             "severity": info.get("severity"),
             "pathogen_type": info.get("pathogen_type"),
             "color": info.get("color", "#22c55e"),
-            "image_url": "/" + rel_url,
+            "notes": "",
+            "image_url": image_data_url or ("/" + rel_url),
         }
     )
 
@@ -399,53 +468,35 @@ def api_predict():
 @app.get("/api/history")
 @login_required
 def api_history():
-    with db() as c:
-        rows = c.execute(
-            """SELECT * FROM predictions WHERE user_id=?
-               ORDER BY created_at DESC, id DESC LIMIT 100""",
-            (current_user()["id"],),
-        ).fetchall()
+    rows = store.list_predictions(current_user()["id"], limit=100)
     return jsonify([_serialize_prediction(r) for r in rows])
 
 
-def _resolve_upload_file(image_path):
-    rel = (image_path or "").replace("\\", "/")
-    prefix = "static/uploads/"
-    if rel.startswith(prefix):
-        return os.path.join(UPLOAD_DIR, rel[len(prefix):])
-    return os.path.join(APP_DIR, rel)
+@app.patch("/api/history/<int:pid>")
+@login_required
+def api_update_history(pid):
+    data = request.get_json(silent=True) or {}
+    notes = str(data.get("notes") or "").strip()[:1000]
+    updated = store.update_prediction(pid, {"notes": notes}, user_id=current_user()["id"])
+    if not updated:
+        return jsonify({"error": "Prediction not found"}), 404
+    return jsonify(_serialize_prediction(updated))
 
 
 @app.delete("/api/history/<int:pid>")
 @login_required
 def api_delete_history(pid):
-    user = current_user()
-    with db() as c:
-        row = c.execute(
-            "SELECT image_path FROM predictions WHERE id=? AND user_id=?",
-            (pid, user["id"]),
-        ).fetchone()
-        if not row:
-            return jsonify({"error": "Prediction not found"}), 404
-        c.execute("DELETE FROM predictions WHERE id=? AND user_id=?", (pid, user["id"]))
-    try:
-        full_path = _resolve_upload_file(row["image_path"])
-        if os.path.exists(full_path):
-            os.remove(full_path)
-    except OSError:
-        pass
+    deleted = store.delete_prediction(pid, user_id=current_user()["id"])
+    if not deleted:
+        return jsonify({"error": "Prediction not found"}), 404
+    _remove_file_safe(deleted.get("image_path"))
     return jsonify({"ok": True})
 
 
 @app.get("/api/stats")
 @login_required
 def api_stats():
-    uid = current_user()["id"]
-    with db() as c:
-        rows = c.execute(
-            "SELECT disease, confidence, status, ndvi_mean FROM predictions WHERE user_id=?",
-            (uid,),
-        ).fetchall()
+    rows = store.get_user_stats_rows(current_user()["id"])
     total = len(rows)
     if total == 0:
         return jsonify(
@@ -479,15 +530,234 @@ def api_stats():
     )
 
 
+# ---------- Admin Overview, User CRUD, Prediction CRUD & Reports ----------
+@app.get("/api/admin/overview")
+@admin_required
+def api_admin_overview():
+    users = store.list_users_with_stats()
+    rows = store.get_all_stats_rows()
+    total_scans = len(rows)
+    healthy = sum(1 for r in rows if r["status"] == "healthy")
+    avg_conf = (sum(r["confidence"] for r in rows) / total_scans) if total_scans else 0.0
+    ndvis = [r["ndvi_mean"] for r in rows if r["ndvi_mean"] is not None]
+    avg_ndvi = (sum(ndvis) / len(ndvis)) if ndvis else 0.0
+
+    disease_breakdown = {}
+    daily_map = {}
+    for r in rows:
+        d_name = r["disease"]
+        disease_breakdown[d_name] = disease_breakdown.get(d_name, 0) + 1
+        day = str(r.get("created_at") or "")[:10]
+        if day:
+            entry = daily_map.setdefault(day, {"date": day, "total": 0, "healthy": 0, "unhealthy": 0})
+            entry["total"] += 1
+            if r["status"] == "healthy":
+                entry["healthy"] += 1
+            else:
+                entry["unhealthy"] += 1
+
+    daily_activity = sorted(daily_map.values(), key=lambda x: x["date"])[-14:]
+    top_scanners = sorted(users, key=lambda u: u["scan_count"], reverse=True)[:8]
+
+    return jsonify(
+        {
+            "database": store.backend_name,
+            "total_users": len(users),
+            "total_admins": sum(1 for u in users if u.get("role") == "admin"),
+            "active_users": sum(1 for u in users if u.get("status") != "suspended"),
+            "total_scans": total_scans,
+            "healthy_count": healthy,
+            "unhealthy_count": total_scans - healthy,
+            "healthy_rate": round((healthy / total_scans) * 100.0, 1) if total_scans else 0.0,
+            "avg_confidence": round(avg_conf, 1),
+            "avg_ndvi": round(avg_ndvi, 3),
+            "disease_breakdown": disease_breakdown,
+            "daily_activity": daily_activity,
+            "top_scanners": top_scanners,
+        }
+    )
+
+
+@app.get("/api/admin/users")
+@admin_required
+def api_admin_list_users():
+    return jsonify(store.list_users_with_stats())
+
+
+@app.post("/api/admin/users")
+@admin_required
+def api_admin_create_user():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    pw = data.get("password") or ""
+    full_name = (data.get("full_name") or "").strip()
+    farm_location = (data.get("farm_location") or "").strip()
+    role = data.get("role") if data.get("role") in {"user", "admin"} else "user"
+    status = data.get("status") if data.get("status") in {"active", "suspended"} else "active"
+
+    if "@" not in email or len(email) < 5 or len(pw) < 6:
+        return jsonify({"error": "Valid email and password (min 6 chars) are required."}), 400
+
+    uid = store.create_user(
+        email,
+        generate_password_hash(pw),
+        full_name=full_name,
+        farm_location=farm_location,
+        role=role,
+        status=status,
+    )
+    if uid is None:
+        return jsonify({"error": "Email already exists."}), 409
+    return jsonify({"ok": True, "user": store.get_user_by_id(uid)}), 201
+
+
+@app.patch("/api/admin/users/<int:uid>")
+@admin_required
+def api_admin_update_user(uid):
+    actor = current_user()
+    target = store.get_user_by_id(uid)
+    if not target:
+        return jsonify({"error": "User not found."}), 404
+
+    data = request.get_json(silent=True) or {}
+    updates = {}
+    if "full_name" in data:
+        updates["full_name"] = str(data.get("full_name") or "").strip()[:100]
+    if "farm_location" in data:
+        updates["farm_location"] = str(data.get("farm_location") or "").strip()[:120]
+    if "role" in data and data["role"] in {"user", "admin"}:
+        if uid == actor["id"] and data["role"] != "admin":
+            return jsonify({"error": "You cannot remove your own admin role."}), 400
+        updates["role"] = data["role"]
+    if "status" in data and data["status"] in {"active", "suspended"}:
+        if uid == actor["id"] and data["status"] != "active":
+            return jsonify({"error": "You cannot suspend your own account."}), 400
+        updates["status"] = data["status"]
+    if data.get("password"):
+        pw = str(data["password"])
+        if len(pw) < 6:
+            return jsonify({"error": "Password must be at least 6 characters."}), 400
+        updates["password_hash"] = generate_password_hash(pw)
+
+    updated = store.update_user(uid, updates)
+    return jsonify({"ok": True, "user": updated})
+
+
+@app.delete("/api/admin/users/<int:uid>")
+@admin_required
+def api_admin_delete_user(uid):
+    actor = current_user()
+    if uid == actor["id"]:
+        return jsonify({"error": "You cannot delete your own active admin account."}), 400
+    deleted_preds = store.delete_user(uid)
+    if deleted_preds is None:
+        return jsonify({"error": "User not found."}), 404
+    for p in deleted_preds:
+        _remove_file_safe(p.get("image_path"))
+    return jsonify({"ok": True, "deleted_scans": len(deleted_preds)})
+
+
+@app.get("/api/admin/predictions")
+@admin_required
+def api_admin_list_predictions():
+    rows = store.list_all_predictions(limit=300)
+    return jsonify([_serialize_prediction(r) for r in rows])
+
+
+@app.patch("/api/admin/predictions/<int:pid>")
+@admin_required
+def api_admin_update_prediction(pid):
+    admin_user = current_user()
+    data = request.get_json(silent=True) or {}
+    updates = {"verified_by": admin_user["email"]}
+
+    if data.get("disease") in DISEASE_INFO:
+        updates["disease"] = data["disease"]
+        updates["status"] = "healthy" if data["disease"].lower() == "healthy" else "unhealthy"
+        info = DISEASE_INFO[data["disease"]]
+        updates.setdefault("treatment", info.get("treatment"))
+        updates.setdefault("fertilizer", info.get("fertilizer"))
+    if data.get("status") in {"healthy", "unhealthy"}:
+        updates["status"] = data["status"]
+    if "treatment" in data:
+        updates["treatment"] = str(data.get("treatment") or "").strip()
+    if "fertilizer" in data:
+        updates["fertilizer"] = str(data.get("fertilizer") or "").strip()
+    if "notes" in data:
+        updates["notes"] = str(data.get("notes") or "").strip()[:1000]
+
+    updated = store.update_prediction(pid, updates, user_id=None)
+    if not updated:
+        return jsonify({"error": "Scan record not found."}), 404
+    return jsonify(_serialize_prediction(updated))
+
+
+@app.delete("/api/admin/predictions/<int:pid>")
+@admin_required
+def api_admin_delete_prediction(pid):
+    deleted = store.delete_prediction(pid, user_id=None)
+    if not deleted:
+        return jsonify({"error": "Scan record not found."}), 404
+    _remove_file_safe(deleted.get("image_path"))
+    return jsonify({"ok": True})
+
+
+@app.get("/api/admin/reports/export.csv")
+@admin_required
+def api_admin_export_csv():
+    rows = store.list_all_predictions(limit=1000)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "Scan ID",
+            "User ID",
+            "User Email",
+            "Disease",
+            "Confidence (%)",
+            "Status",
+            "NDVI Mean",
+            "Treatment",
+            "Fertilizer",
+            "Agronomist Notes",
+            "Verified By",
+            "Created At (UTC)",
+        ]
+    )
+    for r in rows:
+        writer.writerow(
+            [
+                r.get("id"),
+                r.get("user_id"),
+                r.get("user_email") or "",
+                r.get("disease"),
+                f"{float(r.get('confidence', 0)):.2f}",
+                r.get("status"),
+                f"{float(r['ndvi_mean']):.4f}" if r.get("ndvi_mean") is not None else "",
+                r.get("treatment") or "",
+                r.get("fertilizer") or "",
+                r.get("notes") or "",
+                r.get("verified_by") or "",
+                r.get("created_at") or "",
+            ]
+        )
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=agrovision_all_scans_report.csv"},
+    )
+
+
 # ---------- PDF report ----------
 @app.get("/api/report/<int:pid>.pdf")
 @login_required
 def api_report(pid):
-    with db() as c:
-        row = c.execute(
-            "SELECT * FROM predictions WHERE id=? AND user_id=?",
-            (pid, current_user()["id"]),
-        ).fetchone()
+    user = current_user()
+    row = (
+        store.get_prediction(pid, user_id=None)
+        if user.get("role") == "admin"
+        else store.get_prediction(pid, user_id=user["id"])
+    )
     if not row:
         return jsonify({"error": "Not found"}), 404
 
@@ -495,7 +765,6 @@ def api_report(pid):
     cv = pdfcanvas.Canvas(buf, pagesize=A4)
     w, h = A4
 
-    # Header banner
     cv.setFillColor(colors.HexColor("#0b132b"))
     cv.rect(0, h - 3.2 * cm, w, 3.2 * cm, fill=1, stroke=0)
     cv.setFillColor(colors.HexColor("#22c55e"))
@@ -503,7 +772,11 @@ def api_report(pid):
     cv.drawString(2 * cm, h - 1.6 * cm, "AgroVision AI • Crop Diagnostic Report")
     cv.setFillColor(colors.HexColor("#cbd5e1"))
     cv.setFont("Helvetica", 10)
-    cv.drawString(2 * cm, h - 2.3 * cm, f"Report #{pid}  |  Generated: {row['created_at']} UTC")
+    cv.drawString(
+        2 * cm,
+        h - 2.3 * cm,
+        f"Report #{pid}  |  User: {row.get('user_email') or user['email']}  |  {row['created_at']} UTC",
+    )
 
     cv.setFillColor(colors.black)
     y = h - 4.5 * cm
@@ -514,12 +787,13 @@ def api_report(pid):
         ("Mean NDVI Proxy", f"{row['ndvi_mean']:.3f}" if row["ndvi_mean"] is not None else "n/a"),
         ("Recommended Treatment", row["treatment"] or "—"),
         ("Fertilizer Guidance", row["fertilizer"] or "—"),
+        ("Agronomist Notes", row.get("notes") or "—"),
+        ("Verified By", row.get("verified_by") or "Automated Pipeline"),
     ]
     for label, val in fields:
         cv.setFont("Helvetica-Bold", 11)
         cv.drawString(2 * cm, y, f"{label}:")
         cv.setFont("Helvetica", 11)
-        # Wrap long lines nicely
         text_str = str(val)
         if len(text_str) > 65:
             cv.drawString(6.8 * cm, y, text_str[:65])
@@ -530,9 +804,14 @@ def api_report(pid):
         y -= 0.85 * cm
 
     try:
-        img_path = _resolve_upload_file(row["image_path"])
+        img = None
+        img_path = _resolve_upload_file(row.get("image_path"))
         if os.path.exists(img_path):
             img = Image.open(img_path).convert("RGB")
+        elif row.get("image_data_url") and "," in row["image_data_url"]:
+            raw_b64 = row["image_data_url"].split(",", 1)[1]
+            img = Image.open(io.BytesIO(base64.b64decode(raw_b64))).convert("RGB")
+        if img is not None:
             img.thumbnail((420, 420))
             tmp = io.BytesIO()
             img.save(tmp, format="PNG")
@@ -540,9 +819,9 @@ def api_report(pid):
             cv.drawImage(
                 ImageReader(tmp),
                 2 * cm,
-                3.5 * cm,
-                width=9 * cm,
-                height=9 * cm,
+                2.5 * cm,
+                width=8.5 * cm,
+                height=8.5 * cm,
                 preserveAspectRatio=True,
             )
     except Exception:

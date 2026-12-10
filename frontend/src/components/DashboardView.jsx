@@ -4,11 +4,13 @@ import {
   Activity,
   BookOpen,
   CheckCircle2,
+  Crown,
   Download,
   FlaskConical,
   History,
   Leaf,
   LogOut,
+  Save,
   Search,
   ShieldAlert,
   Sparkles,
@@ -16,6 +18,7 @@ import {
   Trash2,
   Eye,
   Satellite,
+  User,
 } from 'lucide-react';
 import { api, resolveAssetUrl } from '../services/api';
 import ScannerDropzone from './ScannerDropzone';
@@ -23,6 +26,8 @@ import ConfidenceGauge from './ConfidenceGauge';
 import { NdviHistogram, NdviScaleMeter, ProbabilityBars } from './NdviCharts';
 import SpectralCompareSlider from './SpectralCompareSlider';
 import OrbitalSatelliteGraphic from './OrbitalSatelliteGraphic';
+import AdminConsole from './AdminConsole';
+import ProfileView from './ProfileView';
 
 function AnimatedCounter({ value, decimals = 0, suffix = '' }) {
   const [val, setVal] = useState(0);
@@ -47,12 +52,14 @@ function AnimatedCounter({ value, decimals = 0, suffix = '' }) {
   );
 }
 
-export default function DashboardView({ user, onLogout }) {
+export default function DashboardView({ user, onUserUpdated, onLogout }) {
   const [tab, setTab] = useState('scanner');
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [activeResult, setActiveResult] = useState(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
   const [history, setHistory] = useState([]);
   const [stats, setStats] = useState(null);
   const [diseases, setDiseases] = useState({});
@@ -95,7 +102,8 @@ export default function DashboardView({ user, onLogout }) {
         ...res,
         previewLocalUrl: previewUrl,
       });
-      showToast(`Analysis complete: ${res.disease} (${res.confidence.toFixed(1)}%)`);
+      setNoteDraft(res.notes || '');
+      showToast(`Analysis saved to cloud: ${res.disease} (${res.confidence.toFixed(1)}%)`);
       refreshData();
     } catch (err) {
       showToast(err.message || 'Analysis failed');
@@ -107,6 +115,7 @@ export default function DashboardView({ user, onLogout }) {
   const handleInspectHistory = (item) => {
     setActiveResult({
       id: item.id,
+      user_email: item.user_email,
       disease: item.disease,
       confidence: item.confidence,
       probabilities: item.probabilities || {},
@@ -126,11 +135,29 @@ export default function DashboardView({ user, onLogout }) {
       severity: item.severity,
       pathogen_type: item.pathogen_type,
       color: item.color,
+      notes: item.notes || '',
+      verified_by: item.verified_by || '',
       image_url: item.image_url,
       previewLocalUrl: resolveAssetUrl(item.image_url),
     });
+    setNoteDraft(item.notes || '');
     setTab('scanner');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSaveNote = async () => {
+    if (!activeResult?.id) return;
+    setSavingNote(true);
+    try {
+      const updated = await api.updateHistoryNotes(activeResult.id, noteDraft);
+      setActiveResult((prev) => (prev ? { ...prev, notes: updated.notes } : prev));
+      showToast('Scan notes saved to database.');
+      refreshData();
+    } catch (err) {
+      showToast(err.message || 'Could not save notes');
+    } finally {
+      setSavingNote(false);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -155,10 +182,14 @@ export default function DashboardView({ user, onLogout }) {
     });
   }, [history, search, statusFilter]);
 
+  const isAdmin = user?.role === 'admin';
+
   const navItems = [
     { id: 'scanner', label: 'Diagnostic Lab', icon: FlaskConical },
     { id: 'history', label: 'Scan History', icon: History, badge: history.length },
     { id: 'atlas', label: 'Pathology Atlas', icon: BookOpen },
+    ...(isAdmin ? [{ id: 'admin', label: 'Admin & Reports', icon: Crown }] : []),
+    { id: 'profile', label: 'Profile', icon: User },
   ];
 
   return (
@@ -261,12 +292,31 @@ export default function DashboardView({ user, onLogout }) {
             border: '1px solid var(--border)',
           }}
         >
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Signed In
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Signed In
+            </span>
+            <span
+              className="font-mono"
+              style={{
+                fontSize: 10,
+                padding: '2px 7px',
+                borderRadius: 999,
+                background: isAdmin ? 'rgba(245,158,11,0.18)' : 'rgba(56,189,248,0.16)',
+                color: isAdmin ? '#fde68a' : '#7dd3fc',
+              }}
+            >
+              {isAdmin ? 'ADMIN' : 'USER'}
+            </span>
           </div>
           <div style={{ fontSize: 13, fontWeight: 600, marginTop: 4, wordBreak: 'break-all' }}>
-            {user?.email}
+            {user?.full_name || user?.email}
           </div>
+          {user?.full_name && (
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', wordBreak: 'break-all', marginTop: 2 }}>
+              {user.email}
+            </div>
+          )}
           <button
             type="button"
             onClick={onLogout}
@@ -297,6 +347,8 @@ export default function DashboardView({ user, onLogout }) {
               {tab === 'scanner' && 'Crop Pathology & Spectral Studio'}
               {tab === 'history' && 'Diagnostic Archive'}
               {tab === 'atlas' && 'Agronomic Pathology Atlas'}
+              {tab === 'admin' && 'Admin Console • Users & 20x Reports'}
+              {tab === 'profile' && 'Profile & Cloud Account'}
             </h1>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
               Real-time leaf classification, false-color NDVI mapping & actionable treatment protocols
@@ -621,6 +673,46 @@ export default function DashboardView({ user, onLogout }) {
                       </div>
                     ))}
                   </div>
+
+                  {/* Field Notes & MongoDB Update */}
+                  <div
+                    style={{
+                      marginTop: 18,
+                      padding: 16,
+                      borderRadius: 16,
+                      background: 'rgba(255,255,255,0.03)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>
+                        Field Observation Notes
+                      </span>
+                      {activeResult.verified_by && (
+                        <span className="font-mono" style={{ fontSize: 11, color: '#4ade80' }}>
+                          ✓ Verified by {activeResult.verified_by}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                      <input
+                        className="input-field"
+                        style={{ flex: '1 1 260px' }}
+                        placeholder="Add plot ID, weather context, or treatment follow-up notes…"
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={savingNote}
+                        onClick={handleSaveNote}
+                      >
+                        <Save size={15} />
+                        {savingNote ? 'Saving…' : 'Save Notes'}
+                      </button>
+                    </div>
+                  </div>
                 </motion.section>
               )}
             </AnimatePresence>
@@ -821,6 +913,25 @@ export default function DashboardView({ user, onLogout }) {
               ))}
             </div>
           </div>
+        )}
+
+        {/* TAB 4: ADMIN CONSOLE & 20X REPORTS */}
+        {tab === 'admin' && isAdmin && (
+          <AdminConsole
+            currentUser={user}
+            diseases={diseases}
+            onInspectScan={handleInspectHistory}
+            onToast={showToast}
+          />
+        )}
+
+        {/* TAB 5: USER PROFILE */}
+        {tab === 'profile' && (
+          <ProfileView
+            user={user}
+            onUserUpdated={onUserUpdated}
+            onToast={showToast}
+          />
         )}
       </main>
 

@@ -56,65 +56,92 @@ async function request(path, options = {}) {
   return data;
 }
 
+async function downloadBlob(path, filename) {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Download failed');
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
 export const api = {
   health: () => request('/api/health'),
   diseases: () => request('/api/diseases'),
   me: () => request('/api/me'),
+  getProfile: () => request('/api/profile'),
+  updateProfile: (payload) =>
+    request('/api/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
+  bootstrapAdmin: () => request('/api/admin/bootstrap', { method: 'POST' }),
+
   login: (email, password) =>
     request('/api/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  register: (email, password) =>
+  register: (email, password, extra = {}) =>
     request('/api/register', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...extra }),
     }),
   logout: () => request('/api/logout', { method: 'POST' }),
+
   predict: (file) => {
     const fd = new FormData();
     fd.append('image', file);
     return request('/api/predict', { method: 'POST', body: fd });
   },
   history: () => request('/api/history'),
+  updateHistoryNotes: (id, notes) =>
+    request(`/api/history/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ notes }),
+    }),
   deleteHistory: (id) => request(`/api/history/${id}`, { method: 'DELETE' }),
   stats: () => request('/api/stats'),
-  downloadReport: async (id) => {
-    const token = getToken();
-    const res = await fetch(`${API_BASE}/api/report/${id}.pdf`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!res.ok) throw new Error('Unable to download PDF report');
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `crop_report_${id}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  },
+  downloadReport: (id) => downloadBlob(`/api/report/${id}.pdf`, `crop_report_${id}.pdf`),
+
+  // Admin Console Endpoints
+  adminOverview: () => request('/api/admin/overview'),
+  adminUsers: () => request('/api/admin/users'),
+  adminCreateUser: (payload) =>
+    request('/api/admin/users', { method: 'POST', body: JSON.stringify(payload) }),
+  adminUpdateUser: (id, payload) =>
+    request(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  adminDeleteUser: (id) =>
+    request(`/api/admin/users/${id}`, { method: 'DELETE' }),
+  adminPredictions: () => request('/api/admin/predictions'),
+  adminUpdatePrediction: (id, payload) =>
+    request(`/api/admin/predictions/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  adminDeletePrediction: (id) =>
+    request(`/api/admin/predictions/${id}`, { method: 'DELETE' }),
+  adminExportCsv: () =>
+    downloadBlob('/api/admin/reports/export.csv', 'agrovision_all_scans_report.csv'),
 };
 
-/**
- * Generates realistic synthetic leaf specimen images on an offscreen HTML5 canvas
- * so users can immediately test the scanner & NDVI heatmap without uploading local files.
- */
 export function generateSampleLeafFile(kind = 'healthy') {
   const canvas = document.createElement('canvas');
   canvas.width = 480;
   canvas.height = 480;
   const ctx = canvas.getContext('2d');
 
-  // Rich soil/dark backdrop
   const bg = ctx.createRadialGradient(240, 240, 40, 240, 240, 280);
   bg.addColorStop(0, '#16231a');
   bg.addColorStop(1, '#080e0a');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 480, 480);
 
-  // Draw organic leaf silhouette
   ctx.save();
   ctx.translate(240, 245);
   ctx.rotate(-0.28);
@@ -146,7 +173,6 @@ export function generateSampleLeafFile(kind = 'healthy') {
   ctx.fill();
   ctx.clip();
 
-  // Midrib & veins
   ctx.strokeStyle = 'rgba(187, 247, 208, 0.32)';
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -164,7 +190,6 @@ export function generateSampleLeafFile(kind = 'healthy') {
     ctx.stroke();
   }
 
-  // Condition-specific pathology textures
   if (kind === 'rust') {
     for (let i = 0; i < 65; i++) {
       const x = Math.sin(i * 19.3) * 95;

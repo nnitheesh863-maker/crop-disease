@@ -8,6 +8,8 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [farmLocation, setFarmLocation] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,7 +21,7 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
       const res =
         mode === 'login'
           ? await api.login(email, password)
-          : await api.register(email, password);
+          : await api.register(email, password, { full_name: fullName, farm_location: farmLocation });
       if (res.token) setToken(res.token);
       onAuthenticated(res.user || { email });
     } catch (err) {
@@ -166,6 +168,35 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
           </div>
 
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {mode === 'register' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
+                    Full Name
+                  </label>
+                  <input
+                    className="input-field"
+                    type="text"
+                    placeholder="Nitheesh Kumar"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
+                    Farm / Plot
+                  </label>
+                  <input
+                    className="input-field"
+                    type="text"
+                    placeholder="Sector B-12"
+                    value={farmLocation}
+                    onChange={(e) => setFarmLocation(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
               <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
                 Email Address

@@ -60,7 +60,7 @@ export default function App() {
           Initializing AgroVision Spectral Engine…
         </div>
       ) : user ? (
-        <DashboardView user={user} onLogout={handleLogout} />
+        <DashboardView user={user} onUserUpdated={setUser} onLogout={handleLogout} />
       ) : (
         <AuthView onAuthenticated={setUser} backendOnline={backendOnline} />
       )}
