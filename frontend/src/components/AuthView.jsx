@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api, setToken } from '../services/api';
 import Crop3DShowcase from './Crop3DShowcase';
+import PasswordInput from './PasswordInput';
 
 export default function AuthView({ onAuthenticated, backendOnline }) {
   const [mode, setMode] = useState('login');
@@ -275,9 +276,7 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
                   <KeyRound size={13} />
                   Private Admin Secret Key
                 </label>
-                <input
-                  className="input-field"
-                  type="password"
+                <PasswordInput
                   required
                   placeholder="Enter private admin key"
                   value={adminKey}
@@ -333,9 +332,7 @@ export default function AuthView({ onAuthenticated, backendOnline }) {
               <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
                 Password (min 6 characters)
               </label>
-              <input
-                className="input-field"
-                type="password"
+              <PasswordInput
                 required
                 minLength={6}
                 placeholder="••••••••"

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api, resolveAssetUrl } from '../services/api';
 import Crop3DShowcase from './Crop3DShowcase';
+import PasswordInput from './PasswordInput';
 
 const DISEASE_COLORS = {
   Healthy: '#22c55e',
@@ -899,9 +900,7 @@ export default function AdminConsole({
                 <label style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {userModal.mode === 'create' ? 'Password (min 6) *' : 'Reset Password (optional)'}
                 </label>
-                <input
-                  className="input-field"
-                  type="password"
+                <PasswordInput
                   required={userModal.mode === 'create'}
                   minLength={6}
                   placeholder={userModal.mode === 'edit' ? 'Leave blank to keep unchanged' : ''}

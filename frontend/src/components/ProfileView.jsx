@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Crown, Database, MapPin, Save, ShieldCheck, User, KeyRound } from 'lucide-react';
 import { api } from '../services/api';
+import PasswordInput from './PasswordInput';
 
 export default function ProfileView({ user, onUserUpdated, onToast }) {
   const [fullName, setFullName] = useState(user?.full_name || '');
@@ -156,9 +157,7 @@ export default function ProfileView({ user, onUserUpdated, onToast }) {
             <KeyRound size={13} />
             New Password (leave blank to keep current)
           </label>
-          <input
-            className="input-field"
-            type="password"
+          <PasswordInput
             minLength={6}
             placeholder="••••••••"
             value={password}
